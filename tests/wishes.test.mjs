@@ -7,8 +7,12 @@ import {
   buildIssueUrl,
   cleanNote,
   cleanWishTitle,
+  decodeGuestWish,
+  encodeGuestWish,
   fallbackColor,
   filterWishes,
+  guestWishFromHash,
+  guestWishHash,
   inferGitHubRepo,
   isWishIssue,
   normalizeWishList,
@@ -214,4 +218,38 @@ test("the atlas can search text, notes and authors, and filter by state", () => 
   assert.equal(filterWishes(wishes, { filter: "something-else" }).length, 4);
   assert.equal(filterWishes(wishes, { query: "   " }).length, 4);
   assert.deepEqual(filterWishes(null), []);
+});
+
+test("a no-login wish can travel inside a safe #wish= link", () => {
+  const original = {
+    wish: "愿今晚的月亮替我抱抱你。",
+    note: "不用回复，看到就好。\n🌙",
+    color: "rose",
+  };
+  const token = encodeGuestWish(original);
+  assert.match(token, /^[A-Za-z0-9_-]+$/);
+  const decoded = decodeGuestWish(token);
+  assert.equal(decoded.wish, original.wish);
+  assert.equal(decoded.note, original.note);
+  assert.equal(decoded.color, "rose");
+  assert.equal(decoded.guest, true);
+  assert.equal(decoded.local, false);
+  assert.equal(decoded.author, "远方的旅人");
+  assert.match(decoded.id, /^guest-[a-z0-9]+$/);
+  assert.equal(guestWishFromHash(guestWishHash(original)).wish, original.wish);
+  assert.deepEqual(filterWishes([decoded], { query: "寄来的" }).map((wish) => wish.id), [decoded.id]);
+  assert.deepEqual(filterWishes([decoded], { query: "月亮" }).map((wish) => wish.id), [decoded.id]);
+
+  const long = decodeGuestWish(encodeGuestWish({ wish: "愿".repeat(80), note: "好".repeat(180), color: "not-a-color" }));
+  assert.equal(textLength(long.wish), 60);
+  assert.equal(textLength(long.note), 120);
+  assert.equal(long.color, fallbackColor(`guest:${long.wish}`));
+
+  assert.equal(decodeGuestWish("not a token!"), null);
+  assert.equal(decodeGuestWish("abcd"), null);
+  assert.equal(decodeGuestWish(Buffer.from(JSON.stringify({ v: 1, w: "", n: "", c: "gold" })).toString("base64url")), null);
+  assert.equal(decodeGuestWish(Buffer.from(JSON.stringify({ v: 2, w: "你好", n: "", c: "gold" })).toString("base64url")), null);
+  assert.equal(decodeGuestWish(Buffer.from("not json").toString("base64url")), null);
+  assert.equal(guestWishFromHash("#star=seed-01"), null);
+  assert.equal(encodeGuestWish({ wish: "   " }), "");
 });

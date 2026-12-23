@@ -61,11 +61,11 @@ function appearanceFor(wish, index, count, viewport) {
   const rng = createRng(seed);
   const density = count > 22 ? Math.max(0.72, Math.sqrt(22 / count)) : 1;
   const viewportScale = clamp(Math.min(viewport.width, viewport.height) / 900, 0.7, 1.08);
-  const brightness = 0.7 + rng() * 0.5;
+  const brightness = 0.8 + rng() * 0.45;
 
   return {
     color: COLOR_KEYS.includes(wish.color) ? wish.color : fallbackColor(wish.id),
-    core: (2.05 + brightness * 1.45) * viewportScale * density,
+    core: (2.9 + brightness * 1.9) * viewportScale * density,
     brightness,
     phase: rng() * TAU,
     twinkleSpeed: 0.38 + rng() * 0.72,

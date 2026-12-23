@@ -19,6 +19,8 @@ import {
   cleanWishTitle,
   fallbackColor,
   filterWishes,
+  guestWishFromHash,
+  guestWishHash,
   hashString,
   inferGitHubRepo,
   normalizeWishList,
@@ -76,6 +78,8 @@ const dom = {
   wishSubmit: $("#wish-submit"),
   wishSubmitLabel: $("#wish-submit-label"),
   wishSubmitGlyph: $("#wish-submit-glyph"),
+  wishPublish: $("#wish-publish"),
+  wishPublishLabel: $("#wish-publish-label"),
   wishDialogLede: $("#wish-dialog-lede"),
   wishDisclosure: $("#wish-disclosure"),
   handoffBack: $("#handoff-back"),
@@ -120,6 +124,7 @@ const state = {
   visible: [],
   localWishes: [],
   seeds: [],
+  guestWishes: [],
   dataUpdatedAt: null,
   activeStarId: null,
   handedOff: false,
@@ -218,16 +223,22 @@ function sortedVisible() {
   });
 }
 
-function makeStarUrl(id) {
-  const hash = starLinkHash(id);
+function starHashForWish(wish) {
+  if (!wish) return "";
+  if (wish.local || wish.guest) return guestWishHash(wish);
+  return starLinkHash(wish.id);
+}
+
+function makeStarUrl(wish) {
+  const hash = starHashForWish(wish);
   if (!hash) return "";
   const url = new URL(window.location.href);
   url.hash = hash.slice(1);
   return url.href;
 }
 
-function rememberStarHash(id) {
-  const hash = starLinkHash(id);
+function rememberStarHash(wish) {
+  const hash = starHashForWish(wish);
   if (!hash || window.location.hash === hash) return;
   const url = new URL(window.location.href);
   url.hash = hash.slice(1);
@@ -239,7 +250,7 @@ function rememberStarHash(id) {
 }
 
 function forgetStarHash() {
-  if (!starIdFromHash(window.location.hash)) return;
+  if (!starIdFromHash(window.location.hash) && !guestWishFromHash(window.location.hash)) return;
   const url = new URL(window.location.href);
   url.hash = "";
   try {
@@ -464,7 +475,19 @@ function coerceData(raw) {
 }
 
 function rebuildVisible() {
-  state.visible = [...state.seeds, ...state.realWishes, ...state.localWishes];
+  state.visible = [...state.seeds, ...state.realWishes, ...state.guestWishes, ...state.localWishes];
+}
+
+function ensureGuestWish(guest) {
+  if (!guest) return null;
+  const existing = state.guestWishes.find((wish) => wish.id === guest.id);
+  if (existing) return existing;
+  state.guestWishes = [...state.guestWishes.slice(-11), guest];
+  rebuildVisible();
+  updateChrome();
+  sky.setWishes(state.visible, { initial: false });
+  syncOpenDialogs();
+  return guest;
 }
 
 function updateChrome() {
@@ -488,7 +511,7 @@ function updateChrome() {
   } else if (state.connected) {
     const people = new Set(state.realWishes.map((wish) => wish.author)).size;
     dom.statText.textContent =
-      state.realWishes.length === 0 && state.localWishes.length === 0
+      state.realWishes.length === 0 && state.localWishes.length === 0 && state.guestWishes.length === 0
         ? `开井的 ${state.seeds.length} 颗星亮着 · 第一颗真实心愿等你来点`
         : `此刻，夜空里有 ${count} 颗星亮着${people ? ` · ${people} 位许愿人留下了心愿` : ""}`;
   } else {
@@ -665,11 +688,12 @@ function renderAtlas({ announce = false } = {}) {
       createElement(
         "span",
         "",
-        wish.seed ? wish.author : wish.local ? "今夜的你" : `@${wish.author}`,
+        wish.seed || wish.guest ? wish.author : wish.local ? "今夜的你" : `@${wish.author}`,
       ),
     );
     if (wish.seed) meta.append(createElement("span", "atlas-tag", "开井"));
     if (wish.local) meta.append(createElement("span", "atlas-tag atlas-tag--local", "本地"));
+    if (wish.guest) meta.append(createElement("span", "atlas-tag atlas-tag--guest", "寄来"));
     if (wish.state === "closed") meta.append(createElement("span", "atlas-tag", "已圆满"));
     copy.append(meta);
     button.append(dot, copy);
@@ -692,13 +716,20 @@ function renderAtlas({ announce = false } = {}) {
     summaryText = "还没有星星入册。";
   } else if (narrowing) {
     summaryText = `共 ${total} 颗星 · 当前筛出 ${count} 颗`;
-  } else if (state.connected && state.realWishes.length === 0 && state.localWishes.length === 0) {
+  } else if (
+    state.connected &&
+    state.realWishes.length === 0 &&
+    state.localWishes.length === 0 &&
+    state.guestWishes.length === 0
+  ) {
     summaryText = `开井的 ${state.seeds.length} 颗星先亮着 · 等第一颗真实心愿入册`;
   } else if (state.connected) {
     const localBit = state.localWishes.length ? `，${state.localWishes.length} 颗只在此浏览器` : "";
-    summaryText = `共 ${total} 颗星 · ${state.realWishes.length} 颗来自 GitHub，${state.seeds.length} 颗是开井星愿${localBit}`;
+    const guestBit = state.guestWishes.length ? `，${state.guestWishes.length} 颗从链接寄来` : "";
+    summaryText = `共 ${total} 颗星 · ${state.realWishes.length} 颗来自 GitHub，${state.seeds.length} 颗是开井星愿${localBit}${guestBit}`;
   } else {
-    summaryText = `本地夜空 · 共 ${total} 颗星，其中 ${state.seeds.length} 颗是开井星愿`;
+    const guestBit = state.guestWishes.length ? `，${state.guestWishes.length} 颗从链接寄来` : "";
+    summaryText = `本地夜空 · 共 ${total} 颗星，其中 ${state.seeds.length} 颗是开井星愿${guestBit}`;
   }
   dom.atlasSummary.textContent = summaryText;
   updateAtlasFilterButtons(counts, activeFilter);
@@ -788,12 +819,14 @@ function initAtlas() {
    -------------------------------------------------------------------------- */
 
 function starCode(wish) {
+  if (wish.guest) return "远方的星 · 从链接寄来";
   if (wish.local) return "本地星愿 · 只属于今夜";
   if (wish.seed) return `开井星愿 · No. ${wish.id.replace(/^seed-/, "")}`;
   return `星笺 · No. ${String(wish.number ?? "?").padStart(4, "0")}`;
 }
 
 function starAuthorName(wish) {
+  if (wish.guest) return wish.author;
   if (wish.seed) return wish.author;
   if (wish.local) return "今夜的你";
   return `@${wish.author}`;
@@ -833,8 +866,8 @@ function resetStarShareFeedback() {
 async function shareActiveStar() {
   if (dom.starShare.getAttribute("aria-busy") === "true") return;
   const wish = state.visible.find((candidate) => candidate.id === state.activeStarId);
-  if (!wish || wish.local) return;
-  const link = makeStarUrl(wish.id);
+  if (!wish) return;
+  const link = makeStarUrl(wish);
   if (!link) return;
 
   const starId = wish.id;
@@ -875,6 +908,7 @@ function renderStar(wish, { swapping = false } = {}) {
 
   const tags = [];
   if (wish.seed) tags.push("开井星愿");
+  if (wish.guest) tags.push("远方寄来的星");
   if (wish.local) tags.push("本地星愿");
   if (wish.state === "closed") tags.push("已圆满");
   dom.starTags.replaceChildren(
@@ -889,9 +923,9 @@ function renderStar(wish, { swapping = false } = {}) {
     dom.starLink.removeAttribute("href");
   }
   const hasOtherStars = state.visible.length > 1;
-  dom.starShare.hidden = Boolean(wish.local);
+  dom.starShare.hidden = false;
   dom.starNext.hidden = !hasOtherStars;
-  dom.starFootActions.hidden = Boolean(wish.local) && !hasOtherStars;
+  dom.starFootActions.hidden = false;
 }
 
 function openStar(id, { swapping = false, updateHash = true, sound = true } = {}) {
@@ -910,26 +944,30 @@ function openStar(id, { swapping = false, updateHash = true, sound = true } = {}
     void dom.starCard.offsetWidth;
     renderStar(wish, { swapping });
   }
-  if (updateHash) rememberStarHash(id);
+  if (updateHash) rememberStarHash(wish);
   if (sound) state.chime.playStar(id);
   return true;
 }
 
 function openStarFromLocation() {
-  const id = starIdFromHash(window.location.hash);
+  const guest = guestWishFromHash(window.location.hash);
+  const id = guest ? guest.id : starIdFromHash(window.location.hash);
   if (!id) return false;
   if (dom.wishDialog.open || dom.atlasDialog.open) return false;
+  if (guest) ensureGuestWish(guest);
   if (dom.starDialog.open && state.activeStarId === id) return true;
   return openStar(id, { updateHash: false, sound: false });
 }
 
 function handleStarHashChange() {
-  const id = starIdFromHash(window.location.hash);
+  const guest = guestWishFromHash(window.location.hash);
+  const id = guest ? guest.id : starIdFromHash(window.location.hash);
   if (!id) {
     if (dom.starDialog.open) dom.starDialog.close();
     return;
   }
   if (dom.wishDialog.open || dom.atlasDialog.open) return;
+  if (guest) ensureGuestWish(guest);
   if (dom.starDialog.open && state.activeStarId === id) return;
   openStar(id, { updateHash: false, sound: false, swapping: dom.starDialog.open });
 }
@@ -982,18 +1020,20 @@ function populateComposerFromDraft() {
 function syncComposerMode() {
   if (state.connected) {
     dom.wishDialogLede.textContent =
-      "写下它。你的心愿会以 GitHub 用户名署名，成为所有人抬头可见的一颗星。";
+      "写下来。不登录也能立刻点亮一颗星；想让它留在公共星图里，再用 GitHub 发布。";
     dom.wishDisclosure.textContent =
-      "提交后会打开 GitHub 新建 Issue 页面。在 GitHub 按下 Create issue 公开发布，Actions 会把它收进星图，通常一分钟内亮起。";
-    dom.wishSubmitLabel.textContent = "去 GitHub 投下这颗星";
-    dom.wishSubmitGlyph.textContent = "↗";
+      "不登录：只保存在这个浏览器里，并生成一条可分享的星笺链接，朋友打开链接也能看见。用 GitHub 发布：需要一个 GitHub 账号，公开发布在星图与星名录，约一分钟亮起。";
+    dom.wishSubmitLabel.textContent = "不登录，直接点亮";
+    dom.wishSubmitGlyph.textContent = "↓";
+    dom.wishPublish.hidden = false;
   } else {
     dom.wishDialogLede.textContent =
       "先试着许个愿吧。在这里，它会立刻成为一颗只属于你的星。";
     dom.wishDisclosure.textContent =
-      "本地预览：心愿只保存在这个浏览器里，不会被上传。连上你的 GitHub 仓库，它才会成为所有人的夜空。";
+      "本地预览：心愿只保存在这个浏览器里，不会被上传。点开它复制星笺链接，朋友也能看到你写下的这句话。";
     dom.wishSubmitLabel.textContent = "投进井里";
     dom.wishSubmitGlyph.textContent = "↓";
+    dom.wishPublish.hidden = true;
   }
 }
 
@@ -1101,7 +1141,7 @@ function submitLocalWish(values) {
   state.chime.playWish();
   announce(
     stored
-      ? "✦ 你的星，亮了。它只在这个浏览器里。"
+      ? "✦ 你的星亮了。它留在这个浏览器里；复制链接可以让朋友看见。"
       : "✦ 你的星亮了——只是这个浏览器没记住它。",
   );
 }
@@ -1133,8 +1173,11 @@ function initWishComposer() {
     event.preventDefault();
     const values = validateComposer();
     if (!values) return;
-    if (state.connected) submitToGitHub(values);
-    else submitLocalWish(values);
+    submitLocalWish(values);
+  });
+  dom.wishPublish.addEventListener("click", () => {
+    const values = validateComposer();
+    if (values && state.connected) submitToGitHub(values);
   });
 }
 
@@ -1208,6 +1251,9 @@ function init() {
     { seed: true },
   );
   state.localWishes = parseLocalWishes(readStorage(LOCAL_STORAGE_KEY));
+  state.guestWishes = [];
+  const initialGuest = guestWishFromHash(window.location.hash);
+  if (initialGuest) state.guestWishes = [initialGuest];
   state.draft = readDraft();
 
   initSound();

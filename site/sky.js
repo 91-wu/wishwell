@@ -43,9 +43,9 @@ function makeStarSprite(rgb) {
   const halo = context.createRadialGradient(center, center, 0, center, center, center);
   halo.addColorStop(0, "rgba(255,255,255,.95)");
   halo.addColorStop(0.055, "rgba(255,255,255,.78)");
-  halo.addColorStop(0.12, `rgba(${red},${green},${blue},.58)`);
-  halo.addColorStop(0.25, `rgba(${red},${green},${blue},.21)`);
-  halo.addColorStop(0.5, `rgba(${red},${green},${blue},.075)`);
+  halo.addColorStop(0.12, `rgba(${red},${green},${blue},.74)`);
+  halo.addColorStop(0.25, `rgba(${red},${green},${blue},.33)`);
+  halo.addColorStop(0.5, `rgba(${red},${green},${blue},.13)`);
   halo.addColorStop(1, `rgba(${red},${green},${blue},0)`);
   context.fillStyle = halo;
   context.fillRect(0, 0, size, size);
@@ -54,9 +54,9 @@ function makeStarSprite(rgb) {
   context.globalCompositeOperation = "lighter";
   const rays = context.createRadialGradient(center, center, 0, center, center, size * 0.495);
   rays.addColorStop(0, "rgba(255,255,255,.92)");
-  rays.addColorStop(0.11, `rgba(${red},${green},${blue},.72)`);
-  rays.addColorStop(0.32, `rgba(${red},${green},${blue},.2)`);
-  rays.addColorStop(0.68, `rgba(${red},${green},${blue},.04)`);
+  rays.addColorStop(0.11, `rgba(${red},${green},${blue},.9)`);
+  rays.addColorStop(0.32, `rgba(${red},${green},${blue},.36)`);
+  rays.addColorStop(0.68, `rgba(${red},${green},${blue},.09)`);
   rays.addColorStop(1, `rgba(${red},${green},${blue},0)`);
   context.fillStyle = rays;
   context.beginPath();
@@ -558,7 +558,7 @@ export class StarSky {
       }
 
       const sprite = this.spriteFor(star.color);
-      const display = star.core * 17 * scale;
+      const display = star.core * 18 * scale;
       context.globalAlpha = clamp(alpha * star.brightness, 0, 1);
       context.save();
       context.translate(x, y);
@@ -573,6 +573,22 @@ export class StarSky {
       context.arc(x, y, Math.max(0.78, star.core * 0.5 * scale), 0, TAU);
       context.fill();
 
+      if (!flying) {
+        // A second, slower aura makes each wish read as a living star.
+        const rgb = (STAR_COLORS[star.color] ?? STAR_COLORS.gold).rgb.join(",");
+        const pulse = 0.5 + 0.5 * Math.sin(time * 0.8 * star.twinkleSpeed + star.phase);
+        const auraRadius = star.core * (10.5 + pulse * 2.2);
+        const aura = context.createRadialGradient(x, y, star.core * 1.2, x, y, auraRadius);
+        aura.addColorStop(0, `rgba(${rgb}, ${(0.12 + 0.07 * pulse).toFixed(3)})`);
+        aura.addColorStop(0.55, `rgba(${rgb}, ${(0.035 + 0.025 * pulse).toFixed(3)})`);
+        aura.addColorStop(1, `rgba(${rgb}, 0)`);
+        context.globalAlpha = 1;
+        context.fillStyle = aura;
+        context.beginPath();
+        context.arc(x, y, auraRadius, 0, TAU);
+        context.fill();
+      }
+
       if (!flying && this.hoveredId === star.id) {
         const rgb = (STAR_COLORS[star.color] ?? STAR_COLORS.gold).rgb.join(",");
         context.globalCompositeOperation = "source-over";
@@ -580,7 +596,7 @@ export class StarSky {
         context.strokeStyle = `rgba(${rgb}, .68)`;
         context.lineWidth = 1;
         context.beginPath();
-        context.arc(x, y, Math.max(15, star.core * 4.6) + Math.sin(time * 2.6 + star.phase) * 1.6, 0, TAU);
+        context.arc(x, y, Math.max(22, star.core * 5.4) + Math.sin(time * 2.6 + star.phase) * 1.8, 0, TAU);
         context.stroke();
         context.globalCompositeOperation = "lighter";
       }
@@ -589,4 +605,3 @@ export class StarSky {
     context.globalCompositeOperation = "source-over";
   }
 }
-

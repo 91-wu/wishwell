@@ -20,7 +20,9 @@
 
 - **一颗星，就是一个真实的心愿。** 打开一个 Issue，它的标题是心愿，正文是附言，GitHub 用户名则自动成为落款。
 - **能点开的星笺。** 轻触任何一颗星，会打开一张星笺：心愿、附言、落款、日期，以及这颗星在 Issue 里的来历。
-- **每颗星都有自己的地址。** 翻开一颗星时，地址栏会悄悄记下它（`#star=…`）。点星笺上的「复制链接」，就能把这张星笺寄给朋友；打开链接的人会直接落在那颗星上。本地试投的星只属于当前浏览器，所以不提供分享按钮。
+- **不登录，也能先点亮。** 点「投下一颗星」写下心愿，按「不登录，直接点亮」，它就会立刻从井口升起，存在这个浏览器里。打开这颗星点「复制链接」，会得到一条 `#wish=…` 星笺；朋友打开链接就能看见你的那句话。不需要 GitHub 账号，也不用下载任何东西。
+- **想让陌生人看见，再交给 GitHub。** 许愿窗里的第二个按钮「用 GitHub 发布到公共星图」会把心愿变成 Issue；约一分钟，它就会成为星图与星名录里的公共星。
+- **每颗星都有自己的地址。** 翻开一颗星时，地址栏会记下它：真实与开井星是 `#star=…`，不登录点亮或从朋友那里寄来的星是 `#wish=…`。点星笺上的「复制链接」就能把这张星笺寄出去，打开链接的人会直接落在那颗星上。
 - **五束可以挑的光。** 月金、潮青、霞粉、夜紫、灯火。星星的位置、亮度与呼吸节奏，都由它的 Issue 编号和文字确定。
 - **星名录是另一种入口，也是一张可以搜索的索引。** 右上角的「星名录」把每颗星排成一列；可以搜索心愿、附言和作者，也可以只看「还亮着」或「已圆满」。结果数量会随着键入实时更新。
 - **星星会跟着 Issue 生长。** 改写标题或附言，星星也会换句话；关闭 Issue，它会多一枚「已圆满」的印记；重新打开，又继续亮着。
@@ -32,6 +34,10 @@
 
 <p align="center">
   <img src="docs/atlas.jpg" alt="星名录：搜索「好」之后筛出四颗星，并在结果上方显示全部、还亮着和已圆满的数量" width="72%">
+</p>
+
+<p align="center">
+  <img src="docs/composer.jpg" alt="许愿窗：主要的金色按钮写着「不登录，直接点亮」，下面还有一个「用 GitHub 发布到公共星图」的次要按钮" width="68%">
 </p>
 
 ## ✦ 在本地遇见它
@@ -107,13 +113,13 @@ git push -u origin main
 
 ## ✦ 心愿的去向
 
-**请把它当成公开的树洞。** 星愿井没有私密许愿。Issue 的标题、正文和作者的 GitHub 用户名都是公开的，也会被写进公开的 `site/data/wishes.json`。
+**请把它当成公开的树洞。** 用 GitHub 发布的心愿是公开的：Issue 的标题、正文和作者的 GitHub 用户名都会公开，也会被写进公开的 `site/data/wishes.json`。不登录点亮的星只在你自己的浏览器里，只有拿到 `#wish=…` 链接的人才能看见。
 
 - **改写 Issue** → 下一次守井人醒来时，星星的文字、附言、颜色和状态都会更新。
 - **关闭 Issue** → 星星不会熄灭，只会带上一枚「已圆满」的徽记。
 - **删除 Issue** → 下一次运行时，它会从星图数据中消失，回到更深的夜里。
 - **开井星愿** → 是写给夜空的开场白，永远带着「开井星愿」标签；它们不是 GitHub Issue，不计入真实许愿人，可以自由改写。
-- **本地试投** → 只存在于当前浏览器的 `localStorage`，不会被上传，也不会变成 GitHub Issue。
+- **不登录的星** → 存在当前浏览器的 `localStorage`。把星笺链接发给朋友时，心愿内容会编码在 URL 的 `#wish=…` 片段里；谁拿到链接谁就能看见，但它不会进入公共星图与星名录。清除浏览器数据或换个浏览器，之前的本地星就会消失。
 - **不要在 Issue 里写密码、住址或任何不想被公开的内容。** 遇到辱骂或不合适的句子，见下一节：可以自动过滤，也可以手动下架。
 
 ## ✦ 如果有人骂人，怎么让星星熄灭
@@ -149,6 +155,7 @@ gh-pages 上的静态夜空
 - **同一套愿望语法。** [site/lib/wishes.js](site/lib/wishes.js) 同时被浏览器和自动化使用：清理标题前缀、解析选色标记、处理附言、生成 GitHub Issue 预填链接，只有一份来源。
 - **星星不会挡住你读字。** [site/lib/sky-layout.js](site/lib/sky-layout.js) 会避开标题、水井和页脚，用确定性随机数把每颗星放在可读的夜空里；同一天空每次打开，星座都在同一个地方。
 - **会呼吸的 Canvas。** [site/sky.js](site/sky.js) 先把星尘画在离屏画布上，再用加色混合的发光精灵画心愿；新星会从井口沿着一条小弧线升起。指针移动时，不同深度的星会有不同幅度的视差。
+- **不用登录的门牌号。** 不登录的星被折叠成 URL 片段（最多 60 字心愿、120 字附言、五色白名单），没有后端写入，也没有悄悄的公开发布。分享链接只是带朋友看见那颗星。
 - **不失控的自动化。** [.github/scripts/build-wishes.mjs](.github/scripts/build-wishes.mjs) 用内置 `fetch` 读取 Issues 并翻页；没有变化时不会产生提交。[.github/scripts/reply-to-issue.mjs](.github/scripts/reply-to-issue.mjs) 用隐藏标记保证同一个 Issue 只会收到一次问候。
 - **键盘、读屏和忙碌的人都能读。** 页面用原生 `<dialog>` 管理星笺、许愿窗与星名录；搜索有实时读屏反馈，`Esc` 会先清空搜索、再关闭抽屉；支持键盘访问、`:focus-visible`，并在 `prefers-reduced-motion` 下让所有星星直接落位、停止 Canvas 动画。
 - **字体是带上的。** 标题与界面字使用从 Noto Serif SC / Noto Sans SC 压出的 WOFF2 子集，共约 250 KB；完整许可与来源见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。心意愿外的汉字会自然回退到系统宋体 / 黑体。
@@ -170,7 +177,7 @@ wishwell/
 │   └── ISSUE_TEMPLATE/wish.md  「✦ 投下一颗星」模板
 ├── scripts/preview.mjs         零依赖本地服务器
 ├── moderation.json             屏蔽短语与隐藏标签（内容审核配置）
-├── tests/                      28 个不联网的单元测试
+├── tests/                      29 个不联网的单元测试
 └── docs/                       README 与星名录截图、社交预览
 ```
 
@@ -194,9 +201,11 @@ published with GitHub Pages. Edit an issue to change its star, close it to mark
 the wish as fulfilled, delete it to let the star return to the night.
 Twelve fictional opening wishes are written into the repo and stay labelled
 as such in every sky, so a newly deployed night is never empty; real issues
-join them, and local trial wishes stay in your browser. Every star has a
-shareable `#star=…` address, and the atlas can be searched or filtered by
-state. Deployment takes two clicks — enable GitHub Pages (Source:
+join them. Visitors can also light a star without signing in: it rises
+instantly, lives in their browser, and travels as a compact `#wish=…` link;
+publishing it to the public map through GitHub is an optional second action.
+The atlas can be searched or filtered by state. Deployment takes two clicks —
+enable GitHub Pages (Source:
 GitHub Actions), then run the **✦ 星愿井** workflow.
 
 Moderation is two-layered: blocked phrases are skipped before a star is written,

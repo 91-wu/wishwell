@@ -163,11 +163,17 @@
             </fieldset>
 
             <p class="form-disclosure" id="wish-disclosure"></p>
-            <button class="btn btn-primary btn-submit" id="wish-submit" type="submit">
-              <span class="btn-star" aria-hidden="true">✦</span>
-              <span id="wish-submit-label">投进井里</span>
-              <span class="submit-glyph" id="wish-submit-glyph" aria-hidden="true">↗</span>
-            </button>
+            <div class="wish-submit-stack">
+              <button class="btn btn-primary btn-submit" id="wish-submit" type="submit">
+                <span class="btn-star" aria-hidden="true">✦</span>
+                <span id="wish-submit-label">投进井里</span>
+                <span class="submit-glyph" id="wish-submit-glyph" aria-hidden="true">↓</span>
+              </button>
+              <button class="btn btn-ghost-submit" id="wish-publish" type="button" hidden>
+                <span id="wish-publish-label">用 GitHub 发布到公共星图</span>
+                <span aria-hidden="true">↗</span>
+              </button>
+            </div>
           </form>
         </div>
 

@@ -275,6 +275,84 @@ export function starIdFromHash(hash) {
   return id && /^[A-Za-z0-9_-]{1,80}$/.test(id) ? id : null;
 }
 
+function encodeBase64Url(text) {
+  const bytes = new TextEncoder().encode(text);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function decodeBase64Url(text) {
+  const normalized = text.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+  const binary = atob(padded);
+  return new TextDecoder().decode(Uint8Array.from(binary, (character) => character.charCodeAt(0)));
+}
+
+/** Encode a wish into a compact, URL-fragment-safe token for a portable star. */
+export function encodeGuestWish(wish) {
+  if (!wish || typeof wish !== "object") return "";
+  const text = clipText(cleanWishTitle(wish.wish), WISH_TEXT_LIMIT);
+  if (!text) return "";
+  const note = clipText(cleanNote(wish.note, NOTE_TEXT_LIMIT), NOTE_TEXT_LIMIT);
+  const color = COLOR_KEYS.includes(wish.color) ? wish.color : fallbackColor(`guest:${text}`);
+  return encodeBase64Url(JSON.stringify({ v: 1, w: text, n: note, c: color }));
+}
+
+/**
+ * Decode a token from #wish=… into an ephemeral star. Nothing is stored on a
+ * server: anyone holding the link can see the wish, and it never joins the
+ * public GitHub sky unless its author also publishes it there.
+ */
+export function decodeGuestWish(token) {
+  if (typeof token !== "string" || !/^[A-Za-z0-9_-]{8,2000}$/.test(token)) return null;
+  let data;
+  try {
+    data = JSON.parse(decodeBase64Url(token));
+  } catch {
+    return null;
+  }
+  if (!data || typeof data !== "object" || data.v !== 1) return null;
+  const wish = cleanWishTitle(data.w);
+  if (!wish || textLength(wish) > WISH_TEXT_LIMIT) return null;
+  const note = cleanNote(data.n, NOTE_TEXT_LIMIT);
+  const color = COLOR_KEYS.includes(data.c) ? data.c : fallbackColor(`guest:${wish}`);
+  const createdAt = new Date().toISOString();
+  return {
+    id: `guest-${hashString(`${wish}\n${note}\n${color}`).toString(36)}`,
+    number: null,
+    wish,
+    note,
+    author: "远方的旅人",
+    avatar: null,
+    color,
+    state: "open",
+    createdAt,
+    updatedAt: createdAt,
+    url: null,
+    seed: false,
+    local: false,
+    guest: true,
+  };
+}
+
+export function guestWishHash(wish) {
+  const token = encodeGuestWish(wish);
+  return token ? `#wish=${token}` : "";
+}
+
+export function guestWishFromHash(hash) {
+  const raw = String(hash ?? "").replace(/^#/, "");
+  if (!raw) return null;
+  let params;
+  try {
+    params = new URLSearchParams(raw);
+  } catch {
+    return null;
+  }
+  return decodeGuestWish(params.get("wish") ?? "");
+}
+
 /**
  * Filter the atlas by status and a gentle, case-insensitive multi-word search.
  * The query looks through the wish, its note, the author and the little tags.
@@ -299,6 +377,7 @@ export function filterWishes(items, { query = "", filter = "all" } = {}) {
       wish.state === "closed" ? "已圆满 closed" : "亮着 open",
       wish.seed ? "开井星愿 开井" : "",
       wish.local ? "本地星愿 本地" : "",
+      wish.guest ? "远方寄来的星 寄来的 远方" : "",
     ]
       .join("\n")
       .toLocaleLowerCase();
