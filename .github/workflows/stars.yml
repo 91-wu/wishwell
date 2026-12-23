@@ -1,0 +1,104 @@
+name: ✦ 星愿井
+
+on:
+  push:
+    branches: [main]
+  issues:
+    types: [opened, edited, reopened, closed, deleted]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+
+# One keeper at a time. The last queued run always fetches the whole night,
+# so even a burst of wishes ends with every star present in the sky.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  wishwell:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Keep the well's little rules
+        run: node --test
+
+      - name: Gather wishes from Issues
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node .github/scripts/build-wishes.mjs
+
+      - name: Let the new stars shine
+        shell: bash
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- site/data/wishes.json site/data/wishes.js; then
+            echo "The sky has not changed."
+            exit 0
+          fi
+          git config user.name "wishwell[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/data/wishes.json site/data/wishes.js
+          git commit -m "✦ 星图更新：收下新的心愿"
+          for attempt in 1 2 3; do
+            if git fetch origin "${DEFAULT_BRANCH}:refs/remotes/origin/${DEFAULT_BRANCH}" \
+              && git rebase "origin/${DEFAULT_BRANCH}" \
+              && git push origin "HEAD:${DEFAULT_BRANCH}"; then
+              exit 0
+            fi
+            git rebase --abort 2>/dev/null || true
+            echo "The sky shifted while we were writing; trying again..."
+            sleep 4
+          done
+          echo "Could not fasten the new stars to ${DEFAULT_BRANCH}." >&2
+          exit 1
+
+      - name: Tune the sky for GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          # If Pages is not on yet, try to turn it on (Build and deployment →
+          # GitHub Actions). If repository rules forbid that, enable it once
+          # from Settings → Pages and run this workflow again.
+          enablement: true
+
+      - name: Wrap the night sky
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Whisper back to the wishing issue
+        if: github.event_name == 'issues' && github.event.action == 'opened'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          SITE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: node .github/scripts/reply-to-issue.mjs

@@ -1,0 +1,187 @@
+<div align="center">
+  <img src="docs/preview.jpg" alt="星愿井：深蓝夜空、手绘的石井，以及标题「把一句心愿，交给一片夜空」" width="100%">
+  <h1>星愿井 · Wishwell</h1>
+  <p><strong>一口用 GitHub Issue 许愿的井。</strong><br>
+  Issue 是许愿笺，Actions 是守井人，GitHub Pages 是每晚都会亮起的星图。</p>
+</div>
+
+> 「把一句心愿，交给一片夜空。」
+
+星愿井是一个可以直接住进 GitHub 的小项目：不用服务器、不用数据库、不用 npm 依赖。
+每个打开的真实 Issue 都会被 GitHub Actions 收进星图，变成 Canvas 夜空里一颗能点开的星。
+陌生人抬头时，会看见你写下的那句话。
+
+<p align="center">
+  <img src="docs/star-letter.jpg" alt="星笺弹窗：一颗玫红色的星，旁边写着一段关于写作的心愿" width="88%">
+</p>
+
+## ✦ 夜空里有什么
+
+- **一颗星，就是一个真实的心愿。** 打开一个 Issue，它的标题是心愿，正文是附言，GitHub 用户名则自动成为落款。
+- **能点开的星笺。** 轻触任何一颗星，会打开一张星笺：心愿、附言、落款、日期，以及这颗星在 Issue 里的来历。
+- **五束可以挑的光。** 月金、潮青、霞粉、夜紫、灯火。星星的位置、亮度与呼吸节奏，都由它的 Issue 编号和文字确定。
+- **星名录是另一种入口。** 右上角的「星名录」把每颗星排成一列，方便键盘操作，也方便不想在星点里找来找去的人。
+- **星星会跟着 Issue 生长。** 改写标题或附言，星星也会换句话；关闭 Issue，它会多一枚「已圆满」的印记；重新打开，又继续亮着。
+- **本地也可以先玩。** 没有连上 GitHub 的时候，页面自带九颗示例星和一整个本地试夜。在那里许下的愿会立刻从井口升起，只保存在当前浏览器里，不会被上传。
+- **可选的「星声」。** 打开右上角的小喇叭，点开星星或投下一颗星时，会听见一段用 Web Audio 合成的轻铃。默认安静。
+- **安静、克制、没有追踪。** 没有分析脚本、没有 Cookie、没有外部 CDN。连插画和字体子集都在仓库里。
+
+## ✦ 在本地遇见它
+
+需要 Node.js 20 或更新版本，不过不需要安装任何依赖：
+
+```bash
+node scripts/preview.mjs
+# ✦ 星愿井正在本地亮着： http://127.0.0.1:8000/
+```
+
+也可以 `npm run preview`，或者用任意静态服务器指向 `site/`，例如
+`python -m http.server 8000 --directory site`。
+
+> 页面用的是浏览器原生 ES Modules，所以请让它在一个 HTTP 地址上被打开，不要直接双击 `site/index.html`。
+
+本地预览时，你会看到：
+
+- 九颗带「示例星愿」标签的种子星星（它们只存在于本地演示，是温柔的小虚构；上线后不会出现）；
+- 完整的许愿、点星、星名录、星笺、「再听一颗」和可选星声；
+- 你投下的本地心愿会存进 `localStorage`，刷新后仍在；你可以在星名录底部把它们清空。
+
+运行那口井自己的小规则：
+
+```bash
+node --test
+```
+
+## ✦ 让它成为你自己的星愿井
+
+只需要一个公开的 GitHub 仓库。新建时保持空仓库（不要勾选 Add README、.gitignore 或 license），然后把整套东西推到 `main`：
+
+```bash
+git init -b main
+git add .
+git commit -m "✦ 星愿井第一次亮灯"
+git remote add origin https://github.com/YOUR_NAME/wishwell.git
+git push -u origin main
+```
+
+（如果文件夹里已经有 `.git`，从 `git remote add origin ...` 这一步继续就好。）
+
+接着做两件小事：
+
+1. **打开 Pages。** 在仓库的 **Settings → Pages → Build and deployment** 里，把 **Source** 设为 **GitHub Actions**。  
+   工作流会尝试替你打开它；如果仓库规则不允许，手动设一下就好。
+2. **看看 Actions。** 推上去之后，仓库的 **Actions** 页面会出现一个叫 **「✦ 星愿井」** 的工作流。  
+   如果它恰好在 Pages 打开前就开始跑并停在第一步，点 **Re-run all jobs**（或 **Run workflow**）再来一次。等它变绿，在部署摘要里能找到 `github-pages` 的网址。把它填进仓库的 **About → Website**，分享出去。
+
+然后，点击页面上的 **「投下一颗星」**，或者去仓库的 **Issues → New issue**，选 **「✦ 投下一颗星」** 模板。  
+在 GitHub 上按下 **Create issue** 之后，大约一两分钟，你的心愿就会出现在星图里。守井人还会在 Issue 下面回一句：
+
+> ✦ 你的星，升起来了。
+
+<details>
+<summary>如果工作流没有变成绿色……</summary>
+
+1. **Pages 没有开**：按上面的第 1 步手动设置，再重跑工作流。
+2. **Actions 不能提交数据**：到 **Settings → Actions → General → Workflow permissions**，选 **Read and write permissions**。工作流本身已在 `.github/workflows/stars.yml` 里声明了所需的最小权限：`contents: write`、`issues: write`、`pages: write`、`id-token: write`。
+3. **默认分支不叫 `main`**：把 `.github/workflows/stars.yml` 顶部的 `branches: [main]` 改成你的默认分支名。
+4. **分支保护拦住了机器人**：允许 GitHub Actions 向默认分支提交。守井人只会改 `site/data/wishes.json` 和 `site/data/wishes.js` 两个文件。
+5. **用的是自定义域名**：在 Pages 设置里绑定域名即可。第一次工作流跑过之后，`site/data/wishes.json` 会记住 `owner/repo`，页面不依赖 `github.io` 域名来找到你的仓库。
+6. **这是 fork 来的仓库**：如果 Actions 被默认停用，到 Actions 页面点一下启用工作流。
+
+</details>
+
+### 可选的小旋钮
+
+- **指定仓库**：在 [site/config.js](site/config.js) 里填 `repository: "owner/repo"`。留空时，GitHub Pages 会自动认出自己的仓库；本地测试时也可以填上它来预览「已连接」的样子。
+- **换一束星色**：颜色表在 [site/lib/wishes.js](site/lib/wishes.js) 的 `STAR_COLORS`。请保留已有的五个键，或者连同 `COLOR_KEYS`、样式类一起改。
+- **换掉示例星**：在 [site/data/seeds.js](site/data/seeds.js) 里替换那九句示例心愿。
+- **换掉文案、社交卡片**：页面结构在 [site/index.html](site/index.html)，样式在 [site/styles.css](site/styles.css)，分享图在 [docs/social-preview.jpg](docs/social-preview.jpg)（同时用作 `site/assets/og-card.jpg`）。上线之后，可以把 `index.html` 里 `og:image` 的相对地址改成你自己的绝对网址，预览会更稳妥。
+
+## ✦ 心愿的去向
+
+**请把它当成公开的树洞。** 星愿井没有私密许愿。Issue 的标题、正文和作者的 GitHub 用户名都是公开的，也会被写进公开的 `site/data/wishes.json`。
+
+- **改写 Issue** → 下一次守井人醒来时，星星的文字、附言、颜色和状态都会更新。
+- **关闭 Issue** → 星星不会熄灭，只会带上一枚「已圆满」的徽记。
+- **删除 Issue** → 下一次运行时，它会从星图数据中消失，回到更深的夜里。
+- **本地试投** → 只存在于当前浏览器的 `localStorage`，不会被上传，也不会变成 GitHub Issue。
+- **不要在 Issue 里写密码、住址或任何不想被公开的内容。** 这个仓库没有内容审核机制：它只是如实地把 Issues 映成星星。
+
+## ✦ 夜空是怎么做出来的
+
+```text
+你写下 Issue
+      │  opened / edited / reopened / closed / deleted
+      ▼
+GitHub Actions · .github/workflows/stars.yml
+      │  1. 跑一遍单元测试
+      │  2. 读取全部 Issues（含已关闭的分页）
+      │  3. 生成 site/data/wishes.json 与 wishes.js
+      │  4. 只有星图变了，才让机器人提交这两个文件
+      │  5. 部署 site/ 到 GitHub Pages，回一句轻轻的话
+      ▼
+gh-pages 上的静态夜空
+      │  原生 Canvas · 原生 ES Modules · 零运行时依赖
+      ▼
+每个抬头的人
+```
+
+几个藏在井底的小设计：
+
+- **同一套愿望语法。** [site/lib/wishes.js](site/lib/wishes.js) 同时被浏览器和自动化使用：清理标题前缀、解析选色标记、处理附言、生成 GitHub Issue 预填链接，只有一份来源。
+- **星星不会挡住你读字。** [site/lib/sky-layout.js](site/lib/sky-layout.js) 会避开标题、水井和页脚，用确定性随机数把每颗星放在可读的夜空里；同一天空每次打开，星座都在同一个地方。
+- **会呼吸的 Canvas。** [site/sky.js](site/sky.js) 先把星尘画在离屏画布上，再用加色混合的发光精灵画心愿；新星会从井口沿着一条小弧线升起。指针移动时，不同深度的星会有不同幅度的视差。
+- **不失控的自动化。** [.github/scripts/build-wishes.mjs](.github/scripts/build-wishes.mjs) 用内置 `fetch` 读取 Issues 并翻页；没有变化时不会产生提交。[.github/scripts/reply-to-issue.mjs](.github/scripts/reply-to-issue.mjs) 用隐藏标记保证同一个 Issue 只会收到一次问候。
+- **AI 与忙碌的人都能读。** 页面用原生 `<dialog>` 管理星笺、许愿窗与星名录；支持 `Esc` 关闭、键盘访问、`:focus-visible`，并在 `prefers-reduced-motion` 下让所有星星直接落位、停止 Canvas 动画。
+- **字体是带上的。** 标题与界面字使用从 Noto Serif SC / Noto Sans SC 压出的 WOFF2 子集，共约 230 KB；完整许可与来源见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。心愿意外的汉字会自然回退到系统宋体 / 黑体。
+
+目录地图：
+
+```text
+wishwell/
+├── site/                       ← GitHub Pages 发布的整个目录
+│   ├── index.html  styles.css  app.js  sky.js
+│   ├── lib/wishes.js           愿望语法与数据规整
+│   ├── lib/sky-layout.js       星星的落点与外观
+│   ├── data/seeds.js           本地预览的九颗示例星
+│   ├── data/wishes.json|.js    由 Action 写入的真实星图
+│   └── assets/                 手绘 SVG 水井、字体子集、社交卡片
+├── .github/
+│   ├── workflows/stars.yml     守井人的一天
+│   ├── scripts/                Issue → 星图，以及 Issue 里的回信
+│   └── ISSUE_TEMPLATE/wish.md  「✦ 投下一颗星」模板
+├── scripts/preview.mjs         零依赖本地服务器
+├── tests/                      23 个不联网的单元测试
+└── docs/                       README 截图与社交预览
+```
+
+## ✦ 可以继续玩的魔法
+
+- 让有缘的几颗星连成**星座**，连线只在鼠标停驻时浮现；
+- 每年冬至生成一页**年度星空**，把这一年落下的心愿装订成册；
+- 给「已圆满」的星星加一圈细小的金色光环；
+- 为星笺做一张可以保存的图片，让某句话离开网页也能被带走。
+
+如果你做了其中任何一件，欢迎开一个 PR，或者直接在这个仓库里投下一颗星。
+
+---
+
+<details>
+<summary><b>In English — a tiny wishwell on GitHub</b></summary>
+
+**Wishwell** is a small, zero-dependency GitHub-native toy: open an issue with a
+wish, and a GitHub Action turns it into a star on a hand-painted canvas sky,
+published with GitHub Pages. Edit an issue to change its star, close it to mark
+the wish as fulfilled, delete it to let the star return to the night.
+The local preview ships with nine fictional seed wishes and works entirely in
+your browser. Deployment takes two clicks — enable GitHub Pages (Source:
+GitHub Actions), then run the **✦ 星愿井** workflow.
+
+Made for quiet corners of the internet. Code under MIT; embedded Noto font
+subsets under SIL OFL 1.1 (see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
+
+</details>
+
+<div align="center">
+  <sub>愿每一句心声，都有回声。</sub>
+</div>

@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#050713">
+    <title>星愿井 · 把一句心愿，交给一片夜空</title>
+    <meta name="description" content="一口收集心愿的井。写下你的心愿，它会成为 GitHub 星图里一颗只属于你的星。">
+    <meta property="og:title" content="星愿井 · 把一句心愿，交给一片夜空">
+    <meta property="og:description" content="一口用 GitHub Issue 许愿的井。投下一句话，让它在所有人的夜里亮起来。">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="assets/og-card.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <script src="data/seeds.js"></script>
+    <script src="data/wishes.js"></script>
+    <script src="config.js"></script>
+    <script type="module" src="app.js"></script>
+  </head>
+  <body data-mode="loading">
+    <a class="skip-link" href="#hero-title">跳到心愿</a>
+
+    <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <symbol id="icon-sparkle" viewBox="0 0 24 24">
+          <path d="M12 1.8C12.95 7.45 16.55 11.05 22.2 12C16.55 12.95 12.95 16.55 12 22.2C11.05 16.55 7.45 12.95 1.8 12C7.45 11.05 11.05 7.45 12 1.8Z" fill="currentColor"/>
+        </symbol>
+        <symbol id="icon-close" viewBox="0 0 24 24">
+          <path d="M5.5 5.5L18.5 18.5M18.5 5.5L5.5 18.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </symbol>
+        <symbol id="icon-sound" viewBox="0 0 24 24">
+          <path d="M3.5 9.5h3.2L11 5.7v12.6l-4.3-3.8H3.5V9.5Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+          <path class="sound-wave" d="M14.6 9.1c1.5 1.4 1.5 4.4 0 5.8M17.5 6.4c3.3 3.2 3.3 8 0 11.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </symbol>
+      </defs>
+    </svg>
+
+    <canvas id="sky" class="sky" aria-hidden="true"></canvas>
+    <div class="atmosphere" aria-hidden="true"></div>
+
+    <header class="site-header" id="site-header">
+      <a class="brand" href="./" aria-label="星愿井 · 回到这片夜空">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="13.5" fill="none" stroke="currentColor" stroke-opacity=".28"/>
+          <ellipse cx="16" cy="16" rx="14" ry="6" fill="none" stroke="currentColor" stroke-opacity=".32" stroke-width=".8" transform="rotate(-27 16 16)"/>
+          <use href="#icon-sparkle" x="7.2" y="7.2" width="17.6" height="17.6"/>
+        </svg>
+        <span class="brand-name">星愿井</span>
+        <span class="brand-en">WISHWELL</span>
+      </a>
+      <nav class="nav" aria-label="夜空导航">
+        <button class="nav-pill" id="atlas-open" type="button" aria-haspopup="dialog" aria-controls="atlas-dialog">
+          <span>星名录</span>
+          <span class="nav-count" id="nav-count" aria-hidden="true">0</span>
+        </button>
+        <button class="nav-pill nav-sound" id="sound-toggle" type="button" aria-pressed="false" aria-label="打开星声">
+          <svg class="icon icon-sound" aria-hidden="true"><use href="#icon-sound"/></svg>
+          <span class="nav-label" id="sound-label">声音</span>
+        </button>
+        <a class="nav-pill nav-github" id="repo-link" href="#" target="_blank" rel="noopener noreferrer" hidden>
+          <span class="nav-label">GitHub</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy" id="hero-copy">
+          <p class="eyebrow">
+            <span class="eyebrow-rule" aria-hidden="true"></span>
+            <span>一口收集心愿的井</span>
+            <span class="eyebrow-en">A well for wishes</span>
+          </p>
+          <h1 id="hero-title">把一句<span class="ink-gold">心愿</span>，<br>交给一片<span class="ink-sky">夜空</span>。</h1>
+          <p class="lede">写下来，它就会成为一颗星。<br>无论谁抬头，都能看见你的温柔。</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" id="wish-open" type="button" aria-haspopup="dialog" aria-controls="wish-dialog">
+              <svg class="icon btn-star" aria-hidden="true"><use href="#icon-sparkle"/></svg>
+              <span>投下一颗星</span>
+            </button>
+            <button class="btn btn-quiet" id="peek-btn" type="button">
+              <span id="peek-label">先听一颗星的心愿</span>
+              <span class="btn-quiet-arrow" aria-hidden="true">→</span>
+            </button>
+          </div>
+          <p class="night-stat" id="night-stat">
+            <span class="night-pulse" aria-hidden="true"></span>
+            <span id="night-stat-text">夜空正在醒来…</span>
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <div class="well-layer" aria-hidden="true">
+      <div class="well-scene" id="well-scene">
+        <img src="assets/well.svg" width="760" height="840" alt="" draggable="false">
+        <span class="well-mouth-anchor" id="well-mouth"></span>
+      </div>
+    </div>
+
+    <p class="sky-hint" id="sky-hint" aria-hidden="true"><span class="sky-hint-mark">✦</span> 轻触一颗星，听一个心愿</p>
+
+    <footer class="site-footer">
+      <span>愿每一句心声，都有回声。</span>
+      <span class="footer-dot" aria-hidden="true">·</span>
+      <span>一口用 <a href="https://github.com/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> 许愿的井</span>
+    </footer>
+
+    <dialog id="wish-dialog" class="dialog wish-dialog" aria-labelledby="wish-dialog-title" aria-describedby="wish-dialog-lede">
+      <div class="dialog-card wish-card">
+        <button class="dialog-close" type="button" data-close-dialog aria-label="关上许愿窗">
+          <svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg>
+        </button>
+
+        <div id="wish-form-view">
+          <header class="dialog-intro">
+            <p class="kicker">Make a wish <span aria-hidden="true">✦</span> 投星处</p>
+            <h2 id="wish-dialog-title">投下一颗星</h2>
+            <p class="dialog-lede" id="wish-dialog-lede">写下它。你的心愿会以最安静的方式，在所有人的夜里亮起来。</p>
+          </header>
+
+          <form id="wish-form" novalidate>
+            <div class="field">
+              <div class="field-head">
+                <label for="wish-input">你的心愿</label>
+                <span class="field-count" id="wish-count" aria-hidden="true">0 / 60</span>
+              </div>
+              <textarea id="wish-input" name="wish" rows="2" placeholder="写一句此刻最想对世界说的话…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="wish-error" required></textarea>
+              <p class="field-error" id="wish-error" role="alert"></p>
+            </div>
+
+            <div class="field">
+              <div class="field-head">
+                <label for="note-input">再留一句附言 <span class="optional">选填</span></label>
+                <span class="field-count" id="note-count" aria-hidden="true">0 / 120</span>
+              </div>
+              <textarea id="note-input" name="note" rows="2" placeholder="一句话、一个故事，或者什么也不说。" autocomplete="off" spellcheck="false" aria-describedby="note-error"></textarea>
+              <p class="field-error" id="note-error" role="alert"></p>
+            </div>
+
+            <fieldset class="swatches">
+              <legend>为它挑一束光</legend>
+              <div class="swatch-grid">
+                <label class="swatch c-gold"><input type="radio" name="color" value="gold" checked><span class="swatch-dot" aria-hidden="true"></span><span>月金</span></label>
+                <label class="swatch c-tide"><input type="radio" name="color" value="tide"><span class="swatch-dot" aria-hidden="true"></span><span>潮青</span></label>
+                <label class="swatch c-rose"><input type="radio" name="color" value="rose"><span class="swatch-dot" aria-hidden="true"></span><span>霞粉</span></label>
+                <label class="swatch c-dusk"><input type="radio" name="color" value="dusk"><span class="swatch-dot" aria-hidden="true"></span><span>夜紫</span></label>
+                <label class="swatch c-ember"><input type="radio" name="color" value="ember"><span class="swatch-dot" aria-hidden="true"></span><span>灯火</span></label>
+              </div>
+            </fieldset>
+
+            <p class="form-disclosure" id="wish-disclosure"></p>
+            <button class="btn btn-primary btn-submit" id="wish-submit" type="submit">
+              <span class="btn-star" aria-hidden="true">✦</span>
+              <span id="wish-submit-label">投进井里</span>
+              <span class="submit-glyph" id="wish-submit-glyph" aria-hidden="true">↗</span>
+            </button>
+          </form>
+        </div>
+
+        <div id="wish-handoff" class="handoff" hidden>
+          <p class="kicker">One last step <span aria-hidden="true">✦</span></p>
+          <div class="handoff-art" aria-hidden="true">
+            <span class="handoff-orbit"></span>
+            <svg class="icon handoff-star"><use href="#icon-sparkle"/></svg>
+          </div>
+          <h2 id="handoff-title" tabindex="-1">只差最后一次眨眼。</h2>
+          <p class="handoff-lede">GitHub 已经在新标签页替你写好了许愿笺。按下绿色的 <strong>Create issue</strong>，这颗星就会升上夜空。</p>
+          <p class="handoff-note">心愿与 GitHub 用户名会公开展示；发布前，你还可以在 GitHub 上修改。</p>
+          <div class="handoff-actions">
+            <a class="btn btn-primary" id="issue-link" href="#" target="_blank" rel="noopener noreferrer">
+              <span>去 GitHub 发布这颗星</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+            <button class="btn btn-quiet" id="handoff-back" type="button">再改一改</button>
+          </div>
+          <p class="handoff-foot">发布之后回到这里，别眨眼——夜空会多出一颗新的星。</p>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="star-dialog" class="dialog star-dialog" aria-labelledby="star-wish">
+      <article class="star-card c-gold" id="star-card">
+        <button class="dialog-close" type="button" data-close-dialog aria-label="合上这张星笺">
+          <svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg>
+        </button>
+        <div class="star-aura" aria-hidden="true"></div>
+        <header class="star-card-head">
+          <span class="star-sigil" aria-hidden="true"><svg class="icon"><use href="#icon-sparkle"/></svg></span>
+          <span class="star-code" id="star-code">星笺 · No. 0001</span>
+        </header>
+        <blockquote class="star-wish-wrap">
+          <p class="star-wish" id="star-wish"></p>
+        </blockquote>
+        <p class="star-note" id="star-note" hidden></p>
+        <div class="star-rule" aria-hidden="true">
+          <span></span>
+          <svg class="icon"><use href="#icon-sparkle"/></svg>
+          <span></span>
+        </div>
+        <footer class="star-meta">
+          <div class="star-avatar" id="star-avatar" aria-hidden="true"></div>
+          <div class="star-byline">
+            <span class="star-author" id="star-author"></span>
+            <span class="star-date" id="star-date"></span>
+          </div>
+        </footer>
+        <div class="star-foot">
+          <a class="star-link" id="star-link" href="#" target="_blank" rel="noopener noreferrer" hidden>在 GitHub 看看它的来历 <span aria-hidden="true">↗</span></a>
+          <span class="star-tags" id="star-tags"></span>
+          <button class="star-next" id="star-next" type="button">再听一颗 <span aria-hidden="true">→</span></button>
+        </div>
+      </article>
+    </dialog>
+
+    <dialog id="atlas-dialog" class="dialog drawer" aria-labelledby="atlas-title">
+      <div class="atlas-card">
+        <header class="atlas-head">
+          <div>
+            <p class="kicker">Tonight's atlas <span aria-hidden="true">✦</span></p>
+            <h2 id="atlas-title">今夜的星名录</h2>
+            <p class="atlas-summary" id="atlas-summary"></p>
+          </div>
+          <button class="dialog-close" type="button" data-close-dialog aria-label="合上星名录">
+            <svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg>
+          </button>
+        </header>
+        <div class="atlas-scroll" id="atlas-scroll">
+          <ol class="atlas-list" id="atlas-list"></ol>
+          <div class="atlas-empty" id="atlas-empty" hidden>
+            <span class="atlas-empty-star" aria-hidden="true">✦</span>
+            <p>夜空还空着，第一颗星等你点亮。</p>
+          </div>
+        </div>
+        <footer class="atlas-foot">
+          <button class="btn btn-primary" id="atlas-wish" type="button">
+            <span aria-hidden="true">✦</span>
+            <span>也投一颗星</span>
+          </button>
+          <button class="atlas-clear" id="local-clear" type="button" hidden></button>
+          <p class="atlas-local-note" id="atlas-local-note" hidden>本地试投的星，只被这个浏览器记得。</p>
+        </footer>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <noscript>
+      <p class="noscript">星愿井需要一点 JavaScript 才能被点亮。请打开它，再回来看看夜空。</p>
+    </noscript>
+  </body>
+</html>
