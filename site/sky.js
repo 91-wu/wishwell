@@ -106,6 +106,8 @@ export class StarSky {
     this.fireworks = [];
     this.nextFireworkAt = 0;
     this.fireworkRng = createRng(0x6e657779);
+    this.snowflakes = [];
+    this.snowRng = createRng(0x5a0f1a4e);
     this.sprites = new Map();
     this.background = document.createElement("canvas");
     this.twinkles = [];
@@ -162,6 +164,7 @@ export class StarSky {
     if (this.meteorWishes.length) this.nextMeteorAt = performance.now() + 1200;
     this.fireworks = [];
     if (this.season === "newyear") this.nextFireworkAt = performance.now() + 700;
+    if (this.season === "christmas") this.makeSnowflakes();
   }
 
   measure() {
@@ -372,14 +375,77 @@ export class StarSky {
     this.queueFrame();
   }
 
-  /** Put on (or take off) the New Year's Day limited scene. */
+  /** Put on (or take off) one of the two limited holiday scenes. */
   setSeason(season) {
-    const next = season === "newyear" ? "newyear" : "";
+    const next = season === "newyear" || season === "christmas" ? season : "";
     if (this.season === next) return;
     this.season = next;
     this.fireworks = [];
     this.nextFireworkAt = next === "newyear" ? performance.now() + 650 + this.fireworkRng() * 500 : 0;
+    if (next === "christmas") this.makeSnowflakes();
+    else this.snowflakes = [];
     this.queueFrame();
+  }
+
+  makeSnowflakes() {
+    this.snowflakes = [];
+    if (this.season !== "christmas" || !this.width || !this.height) return;
+    const count = Math.round(clamp((this.width * this.height) / 13000, 22, 72));
+    const crystalCount = Math.max(4, Math.round(count * 0.16));
+    for (let index = 0; index < count; index += 1) {
+      const crystal = index < crystalCount;
+      this.snowflakes.push({
+        x: this.snowRng(),
+        y: this.snowRng(),
+        speed: 0.027 + this.snowRng() * 0.038,
+        radius: crystal ? 2.6 + this.snowRng() * 1.6 : 0.9 + this.snowRng() * 1.85,
+        drift: 4 + this.snowRng() * 10,
+        sway: 0.5 + this.snowRng() * 0.9,
+        phase: this.snowRng() * TAU,
+        alpha: 0.34 + this.snowRng() * 0.4,
+        crystal,
+        spin: (this.snowRng() - 0.5) * 0.45,
+      });
+    }
+  }
+
+  drawSnow(time) {
+    if (this.season !== "christmas" || !this.snowflakes.length) return;
+    const context = this.context;
+    const seconds = this.reducedMotion.matches ? 0 : time;
+    context.save();
+    context.globalCompositeOperation = "source-over";
+    context.fillStyle = "#eef5ff";
+    context.strokeStyle = "#edf5ff";
+    context.lineWidth = 0.85;
+    context.lineCap = "round";
+    for (const flake of this.snowflakes) {
+      const fall = ((flake.y + seconds * flake.speed) % 1 + 1) % 1;
+      const x = flake.x * this.width + Math.sin(seconds * flake.sway + flake.phase) * flake.drift;
+      const y = -16 + fall * (this.height + 32);
+      const shimmer = this.reducedMotion.matches ? 1 : 0.9 + 0.1 * Math.sin(seconds * 2.2 + flake.phase);
+      context.globalAlpha = clamp(flake.alpha * shimmer, 0, 0.9);
+      if (flake.crystal) {
+        const rotation = seconds * flake.spin + flake.phase * 0.2;
+        context.beginPath();
+        for (let arm = 0; arm < 3; arm += 1) {
+          const angle = rotation + (arm * Math.PI) / 3;
+          const dx = Math.cos(angle) * flake.radius;
+          const dy = Math.sin(angle) * flake.radius;
+          context.moveTo(x - dx, y - dy);
+          context.lineTo(x + dx, y + dy);
+        }
+        context.stroke();
+        context.beginPath();
+        context.arc(x, y, 0.8, 0, TAU);
+        context.fill();
+      } else {
+        context.beginPath();
+        context.arc(x, y, flake.radius, 0, TAU);
+        context.fill();
+      }
+    }
+    context.restore();
   }
 
   updateFireworks(now) {
@@ -845,6 +911,7 @@ export class StarSky {
       this.drawMeteors(now);
       this.drawFireworks(now);
     }
+    if (this.season === "christmas") this.drawSnow(time);
     context.globalAlpha = 1;
     context.globalCompositeOperation = "source-over";
   }

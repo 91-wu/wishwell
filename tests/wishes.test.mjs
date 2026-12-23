@@ -190,13 +190,20 @@ test("GitHub Pages project addresses can identify their own repository", () => {
   assert.equal(inferGitHubRepo({ hostname: "starry.example", pathname: "/" }), "");
 });
 
-test("New Year's Day wears the newyear scene, with an explicit preview and off switch", () => {
+test("local holidays wear their seasonal scenes, with explicit preview and off switches", () => {
+  assert.equal(resolveSeason(new Date(2026, 11, 24, 0, 0, 0), ""), "christmas");
+  assert.equal(resolveSeason(new Date(2026, 11, 25, 23, 59, 59), ""), "christmas");
+  assert.equal(resolveSeason(new Date(2026, 11, 23, 23, 59, 59), ""), "");
+  assert.equal(resolveSeason(new Date(2026, 11, 26, 0, 0, 0), ""), "");
   assert.equal(resolveSeason(new Date(2027, 0, 1, 0, 0, 0), ""), "newyear");
   assert.equal(resolveSeason(new Date(2027, 0, 1, 23, 59, 59), ""), "newyear");
   assert.equal(resolveSeason(new Date(2026, 11, 31, 23, 59, 59), ""), "");
   assert.equal(resolveSeason(new Date(2027, 0, 2, 0, 0, 0), ""), "");
   assert.equal(resolveSeason(new Date(2027, 5, 1), "?season=newyear"), "newyear");
+  assert.equal(resolveSeason(new Date(2027, 5, 1), "?season=christmas"), "christmas");
+  assert.equal(resolveSeason(new Date(2026, 11, 24), "?season=newyear"), "newyear");
   assert.equal(resolveSeason(new Date(2027, 0, 1), "?season=off"), "");
+  assert.equal(resolveSeason(new Date(2026, 11, 25), "?season=off"), "");
   assert.equal(resolveSeason(new Date(2027, 0, 1), "?season=classic"), "");
   assert.equal(resolveSeason(new Date("not a date"), ""), "");
 });

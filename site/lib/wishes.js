@@ -29,10 +29,11 @@ export function resolveSeason(now = new Date(), search = "") {
   } catch {
     override = "";
   }
-  if (override === "newyear") return "newyear";
+  if (override === "newyear" || override === "christmas") return override;
   if (override === "off" || override === "classic") return "";
   const date = now instanceof Date ? now : new Date(now);
   if (Number.isNaN(date.getTime())) return "";
+  if (date.getMonth() === 11 && (date.getDate() === 24 || date.getDate() === 25)) return "christmas";
   return date.getMonth() === 0 && date.getDate() === 1 ? "newyear" : "";
 }
 

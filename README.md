@@ -45,18 +45,32 @@
   <img src="docs/meteor.jpg" alt="常驻星超过 60 颗后，旧星化作流星划过夜空；状态栏写着 142 颗星亮着 · 82 颗化作流星" width="100%">
 </p>
 
-## ✦ 元旦限定
+## ✦ 节日限定夜空
 
-每年 **1 月 1 日**（按访问者的本地日期），星愿井会自动换上元旦限定夜空：
+星愿井会在本地节日自动换装，其他日子保持普通夜空。两个场景互不叠加：
 
-- 标题上方多一枚 **「元旦限定 · 把新年的第一个心愿放进井里」** 的小徽章，金色也会更暖一点；
-- 夜空里会隔一会儿绽开一朵 **Canvas 烟花**，金、玫红、青、紫、灯火色随机；
+### 圣诞限定 · 12 月 24–25 日
+
+- 标题上方出现 **「圣诞限定 · 今夜有雪，也许个愿吧」** 的小徽章，金色更暖，配一点酒红与松绿；
+- 夜空里慢慢飘雪：细雪和较大的六角雪晶都由 Canvas 绘制，不加载外部图片；
+- 开启系统的「减少动态效果」时，雪会停在原地，不播放飘落动画。
+
+<p align="center">
+  <img src="docs/christmas.jpg" alt="圣诞限定夜空：标题上方是圣诞限定徽章，夜空中飘着雪花和六角雪晶" width="100%">
+</p>
+
+### 元旦限定 · 1 月 1 日
+
+- 标题上方的小徽章换成 **「元旦限定 · 把新年的第一个心愿放进井里」**，金色偏暖橘；
+- 夜空里隔一会儿绽开一朵 **Canvas 烟花**，金、玫红、青、紫、灯火色随机；
 - 开启系统的「减少动态效果」时，只保留徽章，不播放烟花；
-- 想提前看：打开 **[带 `?season=newyear` 的预览](https://91-wu.github.io/wishwell/?season=newyear)**；元旦当天想回到普通夜空，加 `?season=off`。
+- 想提前看：打开 **[带 `?season=newyear` 的预览](https://91-wu.github.io/wishwell/?season=newyear)**。
 
 <p align="center">
   <img src="docs/newyear.jpg" alt="元旦限定夜空：金色标题上方有「元旦限定」徽章，右上角绽开一朵彩色烟花" width="100%">
 </p>
+
+圣诞可以打开 **[带 `?season=christmas` 的预览](https://91-wu.github.io/wishwell/?season=christmas)**；节日当天想回到普通夜空，在网址后加 `?season=off`。
 
 ## ✦ 在本地遇见它
 
@@ -241,8 +255,9 @@ When the fixed sky reaches its limit (60 by default, including the 12 opening
 wishes), older non-opening wishes become occasional meteors instead of taking
 a permanent spot. They stay searchable in the atlas with a 流星 tag.
 
-On January 1 (local time) the sky also wears a New Year's Day scene: a small
-golden badge and occasional Canvas fireworks. Preview it any day with
+Two limited scenes visit local holidays: December 24–25 brings a quiet Canvas
+snowfall and a Christmas badge; January 1 brings occasional Canvas fireworks
+and a New Year's Day badge. Preview either with `?season=christmas` or
 `?season=newyear`; add `?season=off` to return to ordinary nights.
 
 Moderation is two-layered: blocked phrases are skipped before a star is written,

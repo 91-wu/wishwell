@@ -1276,11 +1276,18 @@ function readInitialData() {
 function initSeason() {
   const season = resolveSeason(new Date(), window.location.search);
   state.season = season;
-  const newYear = season === "newyear";
-  dom.seasonBadge.hidden = !newYear;
-  if (newYear) dom.body.dataset.season = season;
-  else delete dom.body.dataset.season;
-  sky.setSeason(newYear ? "newyear" : "");
+  const active = season === "christmas" || season === "newyear";
+  dom.seasonBadge.hidden = !active;
+  if (active) {
+    dom.body.dataset.season = season;
+    dom.seasonBadgeText.textContent =
+      season === "christmas"
+        ? "圣诞限定 · 今夜有雪，也许个愿吧"
+        : "元旦限定 · 把新年的第一个心愿放进井里";
+  } else {
+    delete dom.body.dataset.season;
+  }
+  sky.setSeason(active ? season : "");
 }
 
 function init() {

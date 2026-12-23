@@ -415,6 +415,24 @@ body[data-season="newyear"] .well-scene {
   filter: drop-shadow(0 0 46px rgba(255, 176, 104, 0.18)) drop-shadow(0 44px 60px rgba(0, 0, 0, 0.42));
 }
 
+body[data-season="christmas"] .season-badge {
+  border-color: rgba(255, 209, 148, 0.42);
+  background: linear-gradient(100deg, rgba(111, 34, 43, 0.56), rgba(20, 60, 52, 0.5));
+}
+
+body[data-season="christmas"] .ink-gold {
+  background-image: linear-gradient(180deg, #fff8e7 4%, #ffd58b 45%, #ff9f8a 100%);
+  filter: drop-shadow(0 0 30px rgba(255, 174, 130, 0.35));
+}
+
+body[data-season="christmas"] .eyebrow {
+  color: #ffd3a3;
+}
+
+body[data-season="christmas"] .well-scene {
+  filter: drop-shadow(0 0 46px rgba(165, 222, 203, 0.16)) drop-shadow(0 44px 60px rgba(0, 0, 0, 0.42));
+}
+
 h1 {
   margin: 0;
   color: var(--ink);
