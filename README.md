@@ -96,7 +96,7 @@ git push -u origin main
 <summary>如果工作流没有变成绿色……</summary>
 
 1. **Pages 没有开**：按上面的第 1 步手动设置，再重跑工作流。
-2. **Actions 不能提交数据**：到 **Settings → Actions → General → Workflow permissions**，选 **Read and write permissions**。工作流本身已在 `.github/workflows/stars.yml` 里声明了所需的最小权限：`contents: write`、`issues: write`、`pages: write`、`id-token: write`。
+2. **Actions 不能提交数据**：到 **Settings → Actions → General → Workflow permissions**，选 **Read and write permissions**。工作流本身已在 `.github/workflows/stars.yml` 里声明了它需要的权限：`contents: write`、`issues: write`、`pages: write`、`id-token: write`。
 3. **默认分支不叫 `main`**：把 `.github/workflows/stars.yml` 顶部的 `branches: [main]` 改成你的默认分支名。
 4. **分支保护拦住了机器人**：允许 GitHub Actions 向默认分支提交。守井人只会改 `site/data/wishes.json` 和 `site/data/wishes.js` 两个文件。
 5. **用的是自定义域名**：在 Pages 设置里绑定域名即可。第一次工作流跑过之后，`site/data/wishes.json` 会记住 `owner/repo`，页面不依赖 `github.io` 域名来找到你的仓库。
@@ -130,6 +130,14 @@ git push -u origin main
 - **手动下架。** 在仓库的 **Labels** 里建一个名为 `wishwell:hidden` 的标签。给任何一个 Issue 贴上它，工作流会重新画一次夜空，那颗星就会消失；摘掉标签，它又会回来。`labeled` 和 `unlabeled` 已经加入工作流的 `issues` 事件。
 - **直接删掉也可以。** 删除 Issue 同样会在下一次运行时除掉那颗星；关闭 Issue 只会让它变成「已圆满」，不会隐藏它。
 - **误伤了怎么办？** 改一下 Issue 里触发过滤的字眼，或把它从 `blockedPhrases` 里删掉。想完全只靠手动，就把 `blockedPhrases` 设为 `[]`，保留标签机制即可。开井星愿是仓库里的开场白，不经过这套过滤——直接编辑 [site/data/seeds.js](site/data/seeds.js) 就好。
+
+## ✦ 安全与隐私
+
+- **文字只当文字读。** Issue 标题、附言、署名、`localStorage` 和 `#wish=…` 里的内容，都通过 `textContent`、白名单颜色和校验过的链接进入页面；仓库里没有把用户文字塞进 `innerHTML` 的路径。`url`、头像等链接只接受 `https:`。
+- **分享链接是内容，不是指令。** `#wish=…` 是一个大小上限 2,000 字符的 base64url 文本；解码后的心愿最多 60 字、附言最多 120 字、颜色五选一，署名固定为「远方的旅人」，也不带可点击链接。它不会进公共星图，但**任何拿到链接的人都能解码阅读**——别把密码、住址或不想被转发的话放进去。
+- **分享链接会清掉查询参数。** 「复制链接」只保留站点的 origin、路径和 `#wish=`/`#star=` 片段，不会把当前地址里的其他参数一起带走。
+- **页面带 Content Security Policy。** [site/index.html](site/index.html) 限制脚本只能来自本站（`script-src 'self'`），不允许内联脚本、iframe、object 和表单提交；图片只允许本站与 `avatars.githubusercontent.com`。没有分析脚本、Cookie、外部 CDN 或数据库。GitHub Pages 不能设置响应头，所以这项防护写在 `<meta>` 里，不能替代浏览器强制响应头的部分（如防点击劫持）。
+- **GitHub Actions 只信 `main` 里的代码。** 工作流不接收外部 pull request 事件，不把 Issue 标题/正文插进 shell 或 `eval`；第三方动作固定到 commit SHA，权限只交给 `GITHUB_TOKEN`，不会进入浏览器或星图数据。仓库已启用 secret scanning + push protection、Dependabot alerts、automated security fixes 与私密漏洞报告；Actions 只允许 GitHub 官方动作并要求 SHA 固定。发现漏洞请走 [SECURITY.md](SECURITY.md) 里的私密报告入口。
 
 ## ✦ 夜空是怎么做出来的
 
@@ -173,10 +181,12 @@ wishwell/
 │   └── assets/                 手绘 SVG 水井、字体子集、社交卡片
 ├── .github/
 │   ├── workflows/stars.yml     守井人的一天
+│   ├── dependabot.yml          每月检查固定 SHA 的 actions
 │   ├── scripts/                Issue → 星图，以及 Issue 里的回信
 │   └── ISSUE_TEMPLATE/wish.md  「✦ 投下一颗星」模板
 ├── scripts/preview.mjs         零依赖本地服务器
 ├── moderation.json             屏蔽短语与隐藏标签（内容审核配置）
+├── SECURITY.md                安全边界与私密报告方式
 ├── tests/                      29 个不联网的单元测试
 └── docs/                       README 与星名录截图、社交预览
 ```

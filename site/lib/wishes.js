@@ -8,6 +8,7 @@
 export const WISH_TEXT_LIMIT = 60;
 export const NOTE_TEXT_LIMIT = 120;
 export const STORED_NOTE_LIMIT = 400;
+export const LOCAL_WISH_LIMIT = 50;
 export const LOCAL_STORAGE_KEY = "wishwell:local-wishes:v1";
 export const DRAFT_STORAGE_KEY = "wishwell:composer-draft:v1";
 export const SOUND_STORAGE_KEY = "wishwell:sound:v1";
@@ -181,7 +182,7 @@ export function parseLocalWishes(raw) {
 
   const seen = new Set();
   const wishes = [];
-  for (const item of parsed.slice(0, 50)) {
+  for (const item of parsed.slice(-LOCAL_WISH_LIMIT)) {
     if (!item || typeof item !== "object") continue;
     const id = typeof item.id === "string" ? item.id.slice(0, 80) : "";
     const wish = cleanWishTitle(item.wish);

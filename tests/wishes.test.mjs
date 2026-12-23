@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   COLOR_KEYS,
+  LOCAL_WISH_LIMIT,
   NOTE_TEXT_LIMIT,
   buildIssueUrl,
   cleanNote,
@@ -144,6 +145,15 @@ test("local wishes read back defensively from browser storage", () => {
   assert.ok(COLOR_KEYS.includes(parsed[0].color));
   assert.deepEqual(parseLocalWishes("this is not json"), []);
   assert.deepEqual(parseLocalWishes({ nope: true }), []);
+
+  const many = Array.from({ length: LOCAL_WISH_LIMIT + 7 }, (_, index) => ({
+    id: `local-bulk-${index}`,
+    wish: `第 ${index} 颗本地星。`,
+  }));
+  const bounded = parseLocalWishes(many);
+  assert.equal(bounded.length, LOCAL_WISH_LIMIT);
+  assert.equal(bounded[0].id, "local-bulk-7");
+  assert.equal(bounded.at(-1).id, `local-bulk-${LOCAL_WISH_LIMIT + 6}`);
 });
 
 test("normalisation accepts seeds but drops nonsense and unsafe links", () => {
@@ -236,6 +246,14 @@ test("a no-login wish can travel inside a safe #wish= link", () => {
   assert.equal(decoded.local, false);
   assert.equal(decoded.author, "远方的旅人");
   assert.match(decoded.id, /^guest-[a-z0-9]+$/);
+  const hostile = decodeGuestWish(
+    encodeGuestWish({ wish: "<img src=x onerror=alert(1)>", note: "<script>alert(1)</script>" }),
+  );
+  assert.equal(hostile.wish, "<img src=x onerror=alert(1)>");
+  assert.equal(hostile.note, "<script>alert(1)</script>");
+  assert.equal(hostile.url, null);
+  assert.equal(hostile.avatar, null);
+  assert.equal(hostile.author, "远方的旅人");
   assert.equal(guestWishFromHash(guestWishHash(original)).wish, original.wish);
   assert.deepEqual(filterWishes([decoded], { query: "寄来的" }).map((wish) => wish.id), [decoded.id]);
   assert.deepEqual(filterWishes([decoded], { query: "月亮" }).map((wish) => wish.id), [decoded.id]);

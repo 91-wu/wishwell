@@ -10,6 +10,7 @@ import {
   ATLAS_FILTERS,
   COLOR_KEYS,
   DRAFT_STORAGE_KEY,
+  LOCAL_WISH_LIMIT,
   LOCAL_STORAGE_KEY,
   NOTE_TEXT_LIMIT,
   SOUND_STORAGE_KEY,
@@ -233,6 +234,7 @@ function makeStarUrl(wish) {
   const hash = starHashForWish(wish);
   if (!hash) return "";
   const url = new URL(window.location.href);
+  url.search = "";
   url.hash = hash.slice(1);
   return url.href;
 }
@@ -1100,7 +1102,7 @@ function submitToGitHub(values) {
   }
   dom.issueLink.href = url;
   showHandoff();
-  const opened = window.open(url, "_blank");
+  const opened = window.open(url, "_blank", "noopener,noreferrer");
   if (opened) {
     try {
       opened.opener = null;
@@ -1132,7 +1134,7 @@ function submitLocalWish(values) {
     local: true,
   };
 
-  const next = [...state.localWishes, wish];
+  const next = [...state.localWishes, wish].slice(-LOCAL_WISH_LIMIT);
   const stored = writeStorage(LOCAL_STORAGE_KEY, JSON.stringify(next));
   state.localWishes = next;
   clearDraft();
