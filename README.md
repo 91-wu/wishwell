@@ -26,6 +26,7 @@
 - **开井的星，不等人。** 就算还没有任何真实 Issue，夜空也不会黑着：十二颗「开井星愿」先亮着，其中三颗是守井人写下的开场白。它们会一直在夜空里，带着「开井星愿」的标签，不是 GitHub Issue；真实心愿会从今天起与它们并肩。
 - **本地也可以先玩。** 没有连上 GitHub 的时候，这十二颗开井星和一整个本地试夜都在。在那里许下的愿会立刻从井口升起，只保存在当前浏览器里，不会被上传。
 - **可选的「星声」。** 打开右上角的小喇叭，点开星星或投下一颗星时，会听见一段用 Web Audio 合成的轻铃。默认安静。
+- **夜空有人守夜。** 常见的辱骂短语会在入册前被过滤掉；任何 Issue 只要贴上一个 `wishwell:hidden` 标签，就会从星图和星名录里被摘下来。
 - **安静、克制、没有追踪。** 没有分析脚本、没有 Cookie、没有外部 CDN。连插画和字体子集都在仓库里。
 
 <p align="center">
@@ -112,17 +113,26 @@ git push -u origin main
 - **删除 Issue** → 下一次运行时，它会从星图数据中消失，回到更深的夜里。
 - **开井星愿** → 是写给夜空的开场白，永远带着「开井星愿」标签；它们不是 GitHub Issue，不计入真实许愿人，可以自由改写。
 - **本地试投** → 只存在于当前浏览器的 `localStorage`，不会被上传，也不会变成 GitHub Issue。
-- **不要在 Issue 里写密码、住址或任何不想被公开的内容。** 这个仓库没有内容审核机制：它只是如实地把 Issues 映成星星。
+- **不要在 Issue 里写密码、住址或任何不想被公开的内容。** 遇到辱骂或不合适的句子，见下一节：可以自动过滤，也可以手动下架。
+
+## ✦ 如果有人骂人，怎么让星星熄灭
+
+两把扫帚，都只要动 GitHub 上的配置或标签，不用改代码：
+
+- **自动过滤。** [moderation.json](moderation.json) 里的 `blockedPhrases` 是一份大小写不敏感的短语表。每次生成星图前，[.github/scripts/build-wishes.mjs](.github/scripts/build-wishes.mjs) 会把标题或附言命中短语的 Issue 跳过：它不会进入 `site/data/wishes.json`，不会出现在星图与星名录里，也不会收到「你的星升起来了」的回复。默认表只拦常见的明显辱骂；遇到变体或误伤，请用下面两招。
+- **手动下架。** 在仓库的 **Labels** 里建一个名为 `wishwell:hidden` 的标签。给任何一个 Issue 贴上它，工作流会重新画一次夜空，那颗星就会消失；摘掉标签，它又会回来。`labeled` 和 `unlabeled` 已经加入工作流的 `issues` 事件。
+- **直接删掉也可以。** 删除 Issue 同样会在下一次运行时除掉那颗星；关闭 Issue 只会让它变成「已圆满」，不会隐藏它。
+- **误伤了怎么办？** 改一下 Issue 里触发过滤的字眼，或把它从 `blockedPhrases` 里删掉。想完全只靠手动，就把 `blockedPhrases` 设为 `[]`，保留标签机制即可。开井星愿是仓库里的开场白，不经过这套过滤——直接编辑 [site/data/seeds.js](site/data/seeds.js) 就好。
 
 ## ✦ 夜空是怎么做出来的
 
 ```text
 你写下 Issue
-      │  opened / edited / reopened / closed / deleted
+      │  opened / edited / reopened / closed / deleted / labeled / unlabeled
       ▼
 GitHub Actions · .github/workflows/stars.yml
       │  1. 跑一遍单元测试
-      │  2. 读取全部 Issues（含已关闭的分页）
+      │  2. 读取全部 Issues（含已关闭的分页），跳过隐藏标签与屏蔽短语
       │  3. 生成 site/data/wishes.json 与 wishes.js
       │  4. 只有星图变了，才让机器人提交这两个文件
       │  5. 部署 site/ 到 GitHub Pages，回一句轻轻的话
@@ -158,7 +168,8 @@ wishwell/
 │   ├── scripts/                Issue → 星图，以及 Issue 里的回信
 │   └── ISSUE_TEMPLATE/wish.md  「✦ 投下一颗星」模板
 ├── scripts/preview.mjs         零依赖本地服务器
-├── tests/                      25 个不联网的单元测试
+├── moderation.json             屏蔽短语与隐藏标签（内容审核配置）
+├── tests/                      28 个不联网的单元测试
 └── docs/                       README 与星名录截图、社交预览
 ```
 
@@ -186,6 +197,9 @@ join them, and local trial wishes stay in your browser. Every star has a
 shareable `#star=…` address, and the atlas can be searched or filtered by
 state. Deployment takes two clicks — enable GitHub Pages (Source:
 GitHub Actions), then run the **✦ 星愿井** workflow.
+
+Moderation is two-layered: blocked phrases are skipped before a star is written,
+and a maintainer can hide any issue by adding the `wishwell:hidden` label.
 
 Made for quiet corners of the internet. Code under MIT; embedded Noto font
 subsets under SIL OFL 1.1 (see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).

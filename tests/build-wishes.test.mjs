@@ -9,10 +9,11 @@ import {
   buildWishData,
   fetchIssues,
   isSameSky,
+  normalizeModeration,
   renderWishFiles,
   run,
 } from "../.github/scripts/build-wishes.mjs";
-import { buildGreeting, replyToIssue } from "../.github/scripts/reply-to-issue.mjs";
+import { buildGreeting, replyToIssue, shouldGreetWish } from "../.github/scripts/reply-to-issue.mjs";
 
 const REPO = "alice/wishwell";
 
@@ -78,6 +79,81 @@ test("identical skies are noticed even when their clocks differ", () => {
   assert.equal(isSameSky(early, shifted), false);
   assert.equal(isSameSky(null, late), false);
   assert.equal(isSameSky({ ...early, repo: "other/repo" }, late), false);
+});
+
+test("moderation filters labelled or foul-mouthed issues before they reach the sky", () => {
+  const moderation = normalizeModeration({
+    hiddenLabels: ["wishwell:hidden"],
+    blockedPhrases: ["坏话", "DoNotSay"],
+  });
+  assert.deepEqual(moderation, {
+    hiddenLabels: ["wishwell:hidden"],
+    blockedPhrases: ["坏话", "donotsay"],
+  });
+  const issues = [
+    makeIssue(1, { title: "愿一切顺利。" }),
+    makeIssue(2, { title: "这是一句坏话，不该亮起来。" }),
+    makeIssue(3, { title: "正常标题", body: "附言里有 doNotSay 这样的词" }),
+    makeIssue(4, { title: "另一个正常愿望", labels: [{ name: "Wishwell:Hidden" }] }),
+    makeIssue(5, { title: "这也正常", labels: ["wishwell:hidden"] }),
+    makeIssue(6, { title: "注释里的词不算", body: "<!-- 坏话 -->正常的附言" }),
+  ];
+  const data = buildWishData(issues, REPO, new Date("2026-12-23T15:00:00Z"), moderation);
+  assert.deepEqual(data.wishes.map((wish) => wish.number), [1, 6]);
+});
+
+test("run reads moderation.json, removes filtered stars, and brings them back after a fix", async () => {
+  const cwd = await mkdtemp(path.join(os.tmpdir(), "wishwell-moderation-"));
+  try {
+    await mkdir(path.join(cwd, "site", "data"), { recursive: true });
+    await writeFile(
+      path.join(cwd, "moderation.json"),
+      JSON.stringify({ hiddenLabels: ["wishwell:hidden"], blockedPhrases: ["坏话"] }),
+      "utf8",
+    );
+    let issues = [makeIssue(1), makeIssue(2, { title: "一句坏话" })];
+    const fakeFetch = async (url) => {
+      const page = Number(new URL(url).searchParams.get("page"));
+      return jsonResponse(page === 1 ? issues : []);
+    };
+    const logs = [];
+    const log = (message) => logs.push(message);
+    const jsonPath = path.join(cwd, "site", "data", "wishes.json");
+    const first = await run({
+      repository: REPO, token: "t", cwd, fetchImpl: fakeFetch, log, now: new Date("2026-12-23T15:00:00Z"),
+    });
+    assert.equal(first.changed, true);
+    assert.equal(first.mutedCount, 1);
+    assert.deepEqual(JSON.parse(await readFile(jsonPath, "utf8")).wishes.map((wish) => wish.number), [1]);
+    assert.ok(logs.some((line) => line.includes("set aside 1 wish")));
+
+    issues = [makeIssue(1, { labels: [{ name: "wishwell:hidden" }] }), makeIssue(2, { title: "一句坏话" })];
+    const second = await run({
+      repository: REPO, token: "t", cwd, fetchImpl: fakeFetch, log, now: new Date("2026-12-24T15:00:00Z"),
+    });
+    assert.equal(second.changed, true);
+    assert.equal(second.mutedCount, 2);
+    assert.deepEqual(JSON.parse(await readFile(jsonPath, "utf8")).wishes, []);
+
+    issues = [makeIssue(1), makeIssue(2, { title: "改好以后，这句话可以亮起来。" })];
+    const third = await run({
+      repository: REPO, token: "t", cwd, fetchImpl: fakeFetch, log, now: new Date("2026-12-25T15:00:00Z"),
+    });
+    assert.equal(third.changed, true);
+    assert.equal(third.mutedCount, 0);
+    assert.deepEqual(JSON.parse(await readFile(jsonPath, "utf8")).wishes.map((wish) => wish.number), [1, 2]);
+  } finally {
+    await rm(cwd, { recursive: true, force: true });
+  }
+});
+
+test("a muted or empty wish never gets told that its star rose", () => {
+  const moderation = { hiddenLabels: ["wishwell:hidden"], blockedPhrases: ["坏话"] };
+  assert.equal(shouldGreetWish(makeIssue(1), REPO, moderation), true);
+  assert.equal(shouldGreetWish(makeIssue(2, { title: "一句坏话" }), REPO, moderation), false);
+  assert.equal(shouldGreetWish(makeIssue(3, { labels: [{ name: "wishwell:hidden" }] }), REPO, moderation), false);
+  assert.equal(shouldGreetWish(makeIssue(4, { title: "许愿：" }), REPO, moderation), false);
+  assert.equal(shouldGreetWish(makeIssue(5, { pull_request: {} }), REPO, moderation), false);
 });
 
 test("fetching issues follows pages, sends the right headers, and drops pull requests", async () => {

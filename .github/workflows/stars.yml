@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   issues:
-    types: [opened, edited, reopened, closed, deleted]
+    types: [opened, edited, reopened, closed, deleted, labeled, unlabeled]
   workflow_dispatch:
 
 permissions:

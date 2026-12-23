@@ -7,8 +7,27 @@
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { isMutedWish, loadModeration } from "./build-wishes.mjs";
+import { toWish } from "../../site/lib/wishes.js";
+
 const GREETING_MARKER = "<!-- wishwell:star-lit -->";
 const LOGIN_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
+
+function apiHeaders(token) {
+  return {
+    Accept: "application/vnd.github+json",
+    Authorization: `Bearer ${token}`,
+    "X-GitHub-Api-Version": "2022-11-28",
+    "User-Agent": "wishwell-keeper",
+  };
+}
+
+/** Do not promise a star to a wish that moderation kept out of the sky. */
+export function shouldGreetWish(issue, repository, moderation = {}) {
+  const wish = toWish(issue, repository);
+  if (!wish) return false;
+  return !isMutedWish(issue, wish, moderation);
+}
 
 export function buildGreeting({ login = "", siteUrl = "" } = {}) {
   const mention = LOGIN_PATTERN.test(login) ? `@${login} ` : "";
@@ -54,12 +73,7 @@ export async function replyToIssue({
 
   const root = String(apiUrl).replace(/\/+$/, "");
   const endpoint = `${root}/repos/${repository}/issues/${number}/comments`;
-  const headers = {
-    Accept: "application/vnd.github+json",
-    Authorization: `Bearer ${token}`,
-    "X-GitHub-Api-Version": "2022-11-28",
-    "User-Agent": "wishwell-keeper",
-  };
+  const headers = apiHeaders(token);
 
   // A reopened issue or a retried workflow should not gather a pile of copies.
   for (let page = 1; page <= 10; page += 1) {
@@ -86,13 +100,37 @@ export async function replyToIssue({
 }
 
 async function main() {
+  const repository = process.env.GITHUB_REPOSITORY ?? "";
+  const token = process.env.GITHUB_TOKEN ?? "";
+  const apiUrl = process.env.GITHUB_API_URL || "https://api.github.com";
+  const issueNumber = Number(process.env.ISSUE_NUMBER);
+  if (!repository || !token) throw new Error("GITHUB_REPOSITORY and GITHUB_TOKEN are required.");
+  if (!Number.isInteger(issueNumber) || issueNumber <= 0) {
+    process.stdout.write("[wishwell] reply skipped: no issue number.\n");
+    return;
+  }
+
+  const issueResponse = await fetch(
+    `${apiUrl.replace(/\/+$/, "")}/repos/${repository}/issues/${issueNumber}`,
+    { headers: apiHeaders(token) },
+  );
+  if (!issueResponse.ok) {
+    throw new Error(`GitHub API answered ${issueResponse.status} while checking the wish.`);
+  }
+  const issue = await issueResponse.json();
+  const moderation = await loadModeration(process.cwd());
+  if (!shouldGreetWish(issue, repository, moderation)) {
+    process.stdout.write("[wishwell] reply skipped: the wish was filtered or left empty.\n");
+    return;
+  }
+
   const result = await replyToIssue({
-    repository: process.env.GITHUB_REPOSITORY ?? "",
-    token: process.env.GITHUB_TOKEN ?? "",
-    issueNumber: process.env.ISSUE_NUMBER,
-    author: process.env.ISSUE_AUTHOR ?? "",
+    repository,
+    token,
+    issueNumber,
+    author: issue.user?.login ?? process.env.ISSUE_AUTHOR ?? "",
     siteUrl: process.env.SITE_URL ?? "",
-    apiUrl: process.env.GITHUB_API_URL || "https://api.github.com",
+    apiUrl,
   });
   process.stdout.write(`[wishwell] reply: ${JSON.stringify(result)}\n`);
 }

@@ -15,6 +15,54 @@ import { isWishIssue, toWish } from "../../site/lib/wishes.js";
 
 export const WISHES_JSON_PATH = "site/data/wishes.json";
 export const WISHES_JS_PATH = "site/data/wishes.js";
+export const MODERATION_PATH = "moderation.json";
+export const DEFAULT_HIDDEN_LABELS = Object.freeze(["wishwell:hidden"]);
+
+/** Read the two moderation tools: hidden labels and blocked phrases. */
+export function normalizeModeration(raw = {}) {
+  const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const labels = Array.isArray(source.hiddenLabels) ? source.hiddenLabels : DEFAULT_HIDDEN_LABELS;
+  const phrases = Array.isArray(source.blockedPhrases) ? source.blockedPhrases : [];
+  const tidy = (list) =>
+    [...new Set(
+      list
+        .filter((value) => typeof value === "string")
+        .map((value) => value.trim().toLocaleLowerCase())
+        .filter(Boolean),
+    )];
+  return { hiddenLabels: tidy(labels), blockedPhrases: tidy(phrases) };
+}
+
+export async function loadModeration(cwd = process.cwd()) {
+  let raw;
+  try {
+    raw = JSON.parse(await readFile(path.join(cwd, MODERATION_PATH), "utf8"));
+  } catch (error) {
+    if (error?.code === "ENOENT") return normalizeModeration({});
+    throw new Error(`moderation.json could not be read: ${error.message}`);
+  }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new Error("moderation.json must contain a JSON object.");
+  }
+  return normalizeModeration(raw);
+}
+
+/**
+ * A wish is kept out of the sky when its Issue wears a hidden label or when
+ * its visible title/note contains a configured phrase. Labels are the
+ * reversible manual switch; phrases are the mild automatic safety net.
+ */
+export function isMutedWish(issue, wish, moderation = {}) {
+  const settings = normalizeModeration(moderation);
+  const labels = (Array.isArray(issue?.labels) ? issue.labels : [])
+    .map((label) => (typeof label === "string" ? label : label?.name ?? ""))
+    .map((label) => label.trim().toLocaleLowerCase())
+    .filter(Boolean);
+  if (settings.hiddenLabels.some((label) => labels.includes(label))) return true;
+
+  const haystack = `${wish?.wish ?? ""}\n${wish?.note ?? ""}`.toLocaleLowerCase();
+  return settings.blockedPhrases.some((phrase) => haystack.includes(phrase));
+}
 
 /**
  * Fetch all issues, including closed ones, following the REST API's pages.
@@ -70,9 +118,14 @@ export async function fetchIssues({
 }
 
 /** Turn the API payload into the stable, ordered shape consumed by the site. */
-export function buildWishData(issues, repository, now = new Date()) {
+export function buildWishData(issues, repository, now = new Date(), moderation = {}) {
+  const settings = normalizeModeration(moderation);
   const wishes = (Array.isArray(issues) ? issues : [])
-    .map((issue) => toWish(issue, repository))
+    .map((issue) => {
+      const wish = toWish(issue, repository);
+      if (!wish) return null;
+      return isMutedWish(issue, wish, settings) ? null : wish;
+    })
     .filter(Boolean)
     .sort((left, right) => {
       const byTime = left.createdAt.localeCompare(right.createdAt);
@@ -111,8 +164,14 @@ export async function run({
   fetchImpl = globalThis.fetch,
   log = console.log,
 } = {}) {
+  const moderation = await loadModeration(cwd);
   const issues = await fetchIssues({ repository, token, apiUrl, fetchImpl });
-  const next = buildWishData(issues, repository, now);
+  const next = buildWishData(issues, repository, now, moderation);
+  const unmuted = buildWishData(issues, repository, now, { hiddenLabels: [], blockedPhrases: [] });
+  const mutedCount = unmuted.wishes.length - next.wishes.length;
+  if (mutedCount > 0) {
+    log(`[wishwell] The keeper quietly set aside ${mutedCount} wish(es) by moderation.`);
+  }
   const jsonPath = path.join(cwd, WISHES_JSON_PATH);
   const jsPath = path.join(cwd, WISHES_JS_PATH);
   let existing = null;
@@ -124,14 +183,14 @@ export async function run({
 
   if (isSameSky(existing, next)) {
     log(`[wishwell] The sky is already up to date (${next.wishes.length} stars).`);
-    return { changed: false, data: existing };
+    return { changed: false, data: existing, mutedCount };
   }
 
   const files = renderWishFiles(next);
   await writeFile(jsonPath, files.json, "utf8");
   await writeFile(jsPath, files.js, "utf8");
   log(`[wishwell] Wrote ${next.wishes.length} star(s) into the night sky.`);
-  return { changed: true, data: next };
+  return { changed: true, data: next, mutedCount };
 }
 
 async function main() {
