@@ -3,6 +3,7 @@
   <h1>星愿井 · Wishwell</h1>
   <p><strong>一口用 GitHub Issue 许愿的井。</strong><br>
   Issue 是许愿笺，Actions 是守井人，GitHub Pages 是每晚都会亮起的星图。</p>
+  <p><a href="https://91-wu.github.io/wishwell/"><strong>✦ 现在就去看今夜的星图 →</strong></a></p>
 </div>
 
 > 「把一句心愿，交给一片夜空。」
@@ -102,7 +103,7 @@ git push -u origin main
 - **指定仓库**：在 [site/config.js](site/config.js) 里填 `repository: "owner/repo"`。留空时，GitHub Pages 会自动认出自己的仓库；本地测试时也可以填上它来预览「已连接」的样子。
 - **换一束星色**：颜色表在 [site/lib/wishes.js](site/lib/wishes.js) 的 `STAR_COLORS`。请保留已有的五个键，或者连同 `COLOR_KEYS`、样式类一起改。
 - **换掉开井星愿**：在 [site/data/seeds.js](site/data/seeds.js) 里替换、增删那十二句开井心愿。
-- **换掉文案、社交卡片**：页面结构在 [site/index.html](site/index.html)，样式在 [site/styles.css](site/styles.css)，分享图在 [docs/social-preview.jpg](docs/social-preview.jpg)（同时用作 `site/assets/og-card.jpg`）。上线之后，可以把 `index.html` 里 `og:image` 的相对地址改成你自己的绝对网址，预览会更稳妥。
+- **换掉文案、社交卡片**：页面结构在 [site/index.html](site/index.html)，样式在 [site/styles.css](site/styles.css)，分享图在 [docs/social-preview.jpg](docs/social-preview.jpg)（同时用作 `site/assets/og-card.jpg`）。`index.html` 里的 `og:url` 和 `og:image` 已指向当前线上地址；如果你换了域名，记得一起改。
 
 ## ✦ 心愿的去向
 
