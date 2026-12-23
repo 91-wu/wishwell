@@ -20,8 +20,8 @@
 - 所有用户文字都用 `textContent` 写入，颜色走五色白名单，链接只接受 `https:`；站点不使用 `innerHTML`。
 - `#wish=…` 有大小和字段上限，署名固定为「远方的旅人」，不包含可点击链接；它不会被上传，也不是公共投稿。
 - [site/index.html](site/index.html) 自带 CSP：脚本只能来自本站，禁止内联脚本、iframe、object 与表单提交；图片只允许本站与 GitHub 头像域。
-- 工作流只在 `main` 的 push、Issue 事件和手动触发时运行；第三方 actions 固定到 commit SHA，依赖由 Dependabot 每月检查。
-- 仓库已启用 secret scanning + push protection、Dependabot alerts、automated security fixes 与私密漏洞报告；Actions 只允许 GitHub 官方动作并要求 SHA 固定。
+- 工作流只在 `main` 的 push、Issue 事件和手动触发时运行；直接引用的五个 actions 固定到 commit SHA，依赖由 Dependabot 每月检查。
+- 仓库已启用 secret scanning + push protection、Dependabot alerts、automated security fixes 与私密漏洞报告；Actions 只允许 GitHub 官方动作。平台级的「必须使用完整 SHA」开关与官方 `upload-pages-artifact` 内部仍引用 tag 的 `upload-artifact` 不兼容，因此没有开启平台强制；本工作流的所有顶层 `uses` 仍固定到 40 位 SHA，并由官方动作白名单兜底。
 
 ## 两句实话
 

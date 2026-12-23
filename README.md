@@ -137,7 +137,7 @@ git push -u origin main
 - **分享链接是内容，不是指令。** `#wish=…` 是一个大小上限 2,000 字符的 base64url 文本；解码后的心愿最多 60 字、附言最多 120 字、颜色五选一，署名固定为「远方的旅人」，也不带可点击链接。它不会进公共星图，但**任何拿到链接的人都能解码阅读**——别把密码、住址或不想被转发的话放进去。
 - **分享链接会清掉查询参数。** 「复制链接」只保留站点的 origin、路径和 `#wish=`/`#star=` 片段，不会把当前地址里的其他参数一起带走。
 - **页面带 Content Security Policy。** [site/index.html](site/index.html) 限制脚本只能来自本站（`script-src 'self'`），不允许内联脚本、iframe、object 和表单提交；图片只允许本站与 `avatars.githubusercontent.com`。没有分析脚本、Cookie、外部 CDN 或数据库。GitHub Pages 不能设置响应头，所以这项防护写在 `<meta>` 里，不能替代浏览器强制响应头的部分（如防点击劫持）。
-- **GitHub Actions 只信 `main` 里的代码。** 工作流不接收外部 pull request 事件，不把 Issue 标题/正文插进 shell 或 `eval`；第三方动作固定到 commit SHA，权限只交给 `GITHUB_TOKEN`，不会进入浏览器或星图数据。仓库已启用 secret scanning + push protection、Dependabot alerts、automated security fixes 与私密漏洞报告；Actions 只允许 GitHub 官方动作并要求 SHA 固定。发现漏洞请走 [SECURITY.md](SECURITY.md) 里的私密报告入口。
+- **GitHub Actions 只信 `main` 里的代码。** 工作流不接收外部 pull request 事件，不把 Issue 标题/正文插进 shell 或 `eval`；工作流直接引用的五个 actions 固定到 commit SHA，仓库的 Actions 只允许 GitHub 官方动作，权限只交给 `GITHUB_TOKEN`，不会进入浏览器或星图数据。仓库已启用 secret scanning + push protection、Dependabot alerts、automated security fixes 与私密漏洞报告，Dependabot 每月检查 actions。发现漏洞请走 [SECURITY.md](SECURITY.md) 里的私密报告入口。
 
 ## ✦ 夜空是怎么做出来的
 
