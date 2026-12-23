@@ -53,7 +53,7 @@ test("every sample wish gets a stable, readable place in the desktop sky", () =>
   }
 });
 
-test("a phone still receives all nine sample stars, away from words and stone", () => {
+test("a phone still receives all twelve opening stars, away from words and stone", () => {
   const obstacles = [
     { x: 0, y: 0, width: 390, height: 70, clearance: 10 },
     { x: 20, y: 116, width: 350, height: 381, clearance: 17 },

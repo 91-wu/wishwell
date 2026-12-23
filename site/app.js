@@ -464,7 +464,7 @@ function coerceData(raw) {
 }
 
 function rebuildVisible() {
-  state.visible = [...(state.connected ? state.realWishes : state.seeds), ...state.localWishes];
+  state.visible = [...state.seeds, ...state.realWishes, ...state.localWishes];
 }
 
 function updateChrome() {
@@ -487,7 +487,10 @@ function updateChrome() {
       : "夜空正在醒来 · 本地预览";
   } else if (state.connected) {
     const people = new Set(state.realWishes.map((wish) => wish.author)).size;
-    dom.statText.textContent = `此刻，夜空里有 ${count} 颗星亮着${people ? ` · 来自 ${people} 位许愿人` : ""}`;
+    dom.statText.textContent =
+      state.realWishes.length === 0 && state.localWishes.length === 0
+        ? `开井的 ${state.seeds.length} 颗星亮着 · 第一颗真实心愿等你来点`
+        : `此刻，夜空里有 ${count} 颗星亮着${people ? ` · ${people} 位许愿人留下了心愿` : ""}`;
   } else {
     dom.statText.textContent = `此刻，夜空里有 ${count} 颗星亮着`;
   }
@@ -665,7 +668,7 @@ function renderAtlas({ announce = false } = {}) {
         wish.seed ? wish.author : wish.local ? "今夜的你" : `@${wish.author}`,
       ),
     );
-    if (wish.seed) meta.append(createElement("span", "atlas-tag", "示例"));
+    if (wish.seed) meta.append(createElement("span", "atlas-tag", "开井"));
     if (wish.local) meta.append(createElement("span", "atlas-tag atlas-tag--local", "本地"));
     if (wish.state === "closed") meta.append(createElement("span", "atlas-tag", "已圆满"));
     copy.append(meta);
@@ -684,14 +687,20 @@ function renderAtlas({ announce = false } = {}) {
   else if (activeFilter === "closed") emptyMessage = "今夜还没有圆满的星。";
   else if (activeFilter === "open") emptyMessage = "没有还亮着的星。";
   dom.atlasEmptyText.textContent = emptyMessage;
-  dom.atlasSummary.textContent =
-    total === 0
-      ? "还没有星星入册。"
-      : narrowing
-        ? `共 ${total} 颗星 · 当前筛出 ${count} 颗`
-        : state.connected
-          ? `共 ${total} 颗星 · 每一颗都来自一个公开的 GitHub Issue`
-          : `本地夜空 · 共 ${total} 颗星，其中 ${state.seeds.length} 颗是示例星愿`;
+  let summaryText;
+  if (total === 0) {
+    summaryText = "还没有星星入册。";
+  } else if (narrowing) {
+    summaryText = `共 ${total} 颗星 · 当前筛出 ${count} 颗`;
+  } else if (state.connected && state.realWishes.length === 0 && state.localWishes.length === 0) {
+    summaryText = `开井的 ${state.seeds.length} 颗星先亮着 · 等第一颗真实心愿入册`;
+  } else if (state.connected) {
+    const localBit = state.localWishes.length ? `，${state.localWishes.length} 颗只在此浏览器` : "";
+    summaryText = `共 ${total} 颗星 · ${state.realWishes.length} 颗来自 GitHub，${state.seeds.length} 颗是开井星愿${localBit}`;
+  } else {
+    summaryText = `本地夜空 · 共 ${total} 颗星，其中 ${state.seeds.length} 颗是开井星愿`;
+  }
+  dom.atlasSummary.textContent = summaryText;
   updateAtlasFilterButtons(counts, activeFilter);
 
   dom.localClear.hidden = state.localWishes.length === 0;
@@ -780,7 +789,7 @@ function initAtlas() {
 
 function starCode(wish) {
   if (wish.local) return "本地星愿 · 只属于今夜";
-  if (wish.seed) return `示例星愿 · No. ${wish.id.replace(/^seed-/, "")}`;
+  if (wish.seed) return `开井星愿 · No. ${wish.id.replace(/^seed-/, "")}`;
   return `星笺 · No. ${String(wish.number ?? "?").padStart(4, "0")}`;
 }
 
@@ -865,7 +874,7 @@ function renderStar(wish, { swapping = false } = {}) {
   renderStarAvatar(wish);
 
   const tags = [];
-  if (wish.seed) tags.push("示例星愿");
+  if (wish.seed) tags.push("开井星愿");
   if (wish.local) tags.push("本地星愿");
   if (wish.state === "closed") tags.push("已圆满");
   dom.starTags.replaceChildren(

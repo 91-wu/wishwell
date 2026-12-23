@@ -204,6 +204,7 @@ test("the atlas can search text, notes and authors, and filter by state", () => 
   assert.deepEqual(filterWishes(wishes, { query: "九月" }).map((wish) => wish.id), ["a"]);
   assert.deepEqual(filterWishes(wishes, { query: "alice" }).map((wish) => wish.id), ["b"]);
   assert.deepEqual(filterWishes(wishes, { query: "@alice" }).map((wish) => wish.id), ["b"]);
+  assert.deepEqual(filterWishes(wishes, { query: "开井" }).map((wish) => wish.id), ["c"]);
   assert.deepEqual(filterWishes(wishes, { query: "愿", filter: "closed" }).map((wish) => wish.id), ["c"]);
   assert.deepEqual(filterWishes(wishes, { filter: "open" }).map((wish) => wish.id), ["a", "d"]);
   assert.deepEqual(filterWishes(wishes, { filter: "closed" }).map((wish) => wish.id), ["b", "c"]);

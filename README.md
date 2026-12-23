@@ -23,7 +23,8 @@
 - **五束可以挑的光。** 月金、潮青、霞粉、夜紫、灯火。星星的位置、亮度与呼吸节奏，都由它的 Issue 编号和文字确定。
 - **星名录是另一种入口，也是一张可以搜索的索引。** 右上角的「星名录」把每颗星排成一列；可以搜索心愿、附言和作者，也可以只看「还亮着」或「已圆满」。结果数量会随着键入实时更新。
 - **星星会跟着 Issue 生长。** 改写标题或附言，星星也会换句话；关闭 Issue，它会多一枚「已圆满」的印记；重新打开，又继续亮着。
-- **本地也可以先玩。** 没有连上 GitHub 的时候，页面自带九颗示例星和一整个本地试夜。在那里许下的愿会立刻从井口升起，只保存在当前浏览器里，不会被上传。
+- **开井的星，不等人。** 就算还没有任何真实 Issue，夜空也不会黑着：十二颗「开井星愿」先亮着，其中三颗是守井人写下的开场白。它们会一直在夜空里，带着「开井星愿」的标签，不是 GitHub Issue；真实心愿会从今天起与它们并肩。
+- **本地也可以先玩。** 没有连上 GitHub 的时候，这十二颗开井星和一整个本地试夜都在。在那里许下的愿会立刻从井口升起，只保存在当前浏览器里，不会被上传。
 - **可选的「星声」。** 打开右上角的小喇叭，点开星星或投下一颗星时，会听见一段用 Web Audio 合成的轻铃。默认安静。
 - **安静、克制、没有追踪。** 没有分析脚本、没有 Cookie、没有外部 CDN。连插画和字体子集都在仓库里。
 
@@ -47,7 +48,7 @@ node scripts/preview.mjs
 
 本地预览时，你会看到：
 
-- 九颗带「示例星愿」标签的种子星星（它们只存在于本地演示，是温柔的小虚构；上线后不会出现）；
+- 十二颗带「开井星愿」标签的开井星星（它们是写好的开场白，不是真实 Issue）；
 - 完整的许愿、点星、可搜索的星名录、星笺、「再听一颗」、复制星笺链接和可选星声；
 - 你投下的本地心愿会存进 `localStorage`，刷新后仍在；你可以在星名录底部把它们清空。
 
@@ -99,7 +100,7 @@ git push -u origin main
 
 - **指定仓库**：在 [site/config.js](site/config.js) 里填 `repository: "owner/repo"`。留空时，GitHub Pages 会自动认出自己的仓库；本地测试时也可以填上它来预览「已连接」的样子。
 - **换一束星色**：颜色表在 [site/lib/wishes.js](site/lib/wishes.js) 的 `STAR_COLORS`。请保留已有的五个键，或者连同 `COLOR_KEYS`、样式类一起改。
-- **换掉示例星**：在 [site/data/seeds.js](site/data/seeds.js) 里替换那九句示例心愿。
+- **换掉开井星愿**：在 [site/data/seeds.js](site/data/seeds.js) 里替换、增删那十二句开井心愿。
 - **换掉文案、社交卡片**：页面结构在 [site/index.html](site/index.html)，样式在 [site/styles.css](site/styles.css)，分享图在 [docs/social-preview.jpg](docs/social-preview.jpg)（同时用作 `site/assets/og-card.jpg`）。上线之后，可以把 `index.html` 里 `og:image` 的相对地址改成你自己的绝对网址，预览会更稳妥。
 
 ## ✦ 心愿的去向
@@ -109,6 +110,7 @@ git push -u origin main
 - **改写 Issue** → 下一次守井人醒来时，星星的文字、附言、颜色和状态都会更新。
 - **关闭 Issue** → 星星不会熄灭，只会带上一枚「已圆满」的徽记。
 - **删除 Issue** → 下一次运行时，它会从星图数据中消失，回到更深的夜里。
+- **开井星愿** → 是写给夜空的开场白，永远带着「开井星愿」标签；它们不是 GitHub Issue，不计入真实许愿人，可以自由改写。
 - **本地试投** → 只存在于当前浏览器的 `localStorage`，不会被上传，也不会变成 GitHub Issue。
 - **不要在 Issue 里写密码、住址或任何不想被公开的内容。** 这个仓库没有内容审核机制：它只是如实地把 Issues 映成星星。
 
@@ -138,7 +140,7 @@ gh-pages 上的静态夜空
 - **会呼吸的 Canvas。** [site/sky.js](site/sky.js) 先把星尘画在离屏画布上，再用加色混合的发光精灵画心愿；新星会从井口沿着一条小弧线升起。指针移动时，不同深度的星会有不同幅度的视差。
 - **不失控的自动化。** [.github/scripts/build-wishes.mjs](.github/scripts/build-wishes.mjs) 用内置 `fetch` 读取 Issues 并翻页；没有变化时不会产生提交。[.github/scripts/reply-to-issue.mjs](.github/scripts/reply-to-issue.mjs) 用隐藏标记保证同一个 Issue 只会收到一次问候。
 - **键盘、读屏和忙碌的人都能读。** 页面用原生 `<dialog>` 管理星笺、许愿窗与星名录；搜索有实时读屏反馈，`Esc` 会先清空搜索、再关闭抽屉；支持键盘访问、`:focus-visible`，并在 `prefers-reduced-motion` 下让所有星星直接落位、停止 Canvas 动画。
-- **字体是带上的。** 标题与界面字使用从 Noto Serif SC / Noto Sans SC 压出的 WOFF2 子集，共约 240 KB；完整许可与来源见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。心意愿外的汉字会自然回退到系统宋体 / 黑体。
+- **字体是带上的。** 标题与界面字使用从 Noto Serif SC / Noto Sans SC 压出的 WOFF2 子集，共约 250 KB；完整许可与来源见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。心意愿外的汉字会自然回退到系统宋体 / 黑体。
 
 目录地图：
 
@@ -148,7 +150,7 @@ wishwell/
 │   ├── index.html  styles.css  app.js  sky.js
 │   ├── lib/wishes.js           愿望语法与数据规整
 │   ├── lib/sky-layout.js       星星的落点与外观
-│   ├── data/seeds.js           本地预览的九颗示例星
+│   ├── data/seeds.js           开井的十二颗星愿（常驻夜空）
 │   ├── data/wishes.json|.js    由 Action 写入的真实星图
 │   └── assets/                 手绘 SVG 水井、字体子集、社交卡片
 ├── .github/
@@ -178,9 +180,11 @@ wishwell/
 wish, and a GitHub Action turns it into a star on a hand-painted canvas sky,
 published with GitHub Pages. Edit an issue to change its star, close it to mark
 the wish as fulfilled, delete it to let the star return to the night.
-The local preview ships with nine fictional seed wishes and works entirely in
-your browser. Every star has a shareable `#star=…` address, and the atlas can
-be searched or filtered by state. Deployment takes two clicks — enable GitHub Pages (Source:
+Twelve fictional opening wishes are written into the repo and stay labelled
+as such in every sky, so a newly deployed night is never empty; real issues
+join them, and local trial wishes stay in your browser. Every star has a
+shareable `#star=…` address, and the atlas can be searched or filtered by
+state. Deployment takes two clicks — enable GitHub Pages (Source:
 GitHub Actions), then run the **✦ 星愿井** workflow.
 
 Made for quiet corners of the internet. Code under MIT; embedded Noto font

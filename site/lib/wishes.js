@@ -297,7 +297,7 @@ export function filterWishes(items, { query = "", filter = "all" } = {}) {
       author,
       author ? `@${author}` : "",
       wish.state === "closed" ? "已圆满 closed" : "亮着 open",
-      wish.seed ? "示例星愿 示例" : "",
+      wish.seed ? "开井星愿 开井" : "",
       wish.local ? "本地星愿 本地" : "",
     ]
       .join("\n")

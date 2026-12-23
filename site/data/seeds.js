@@ -1,9 +1,11 @@
 /**
- * Local preview stars.
+ * 开井星愿 / the opening constellation.
  *
- * These are sweet fictions for trying the well before it is connected to
- * GitHub. A deployed well only shows real wishes. The seed file is never
- * read by the GitHub Action.
+ * These are fictions written for the first light. They shine in every sky —
+ * both the local preview and a deployed GitHub Pages site — and are always
+ * labelled 「开井星愿」 so they are not mistaken for real GitHub Issues.
+ * The GitHub Action never reads this file; real wishes live in wishes.json.
+ * Edit, add or remove these freely to choose the well's opening words.
  */
 window.WISHWELL_SEEDS = [
   {
@@ -129,6 +131,48 @@ window.WISHWELL_SEEDS = [
     state: "open",
     createdAt: "2026-12-20T23:55:00.000Z",
     updatedAt: "2026-12-20T23:55:00.000Z",
+    url: null,
+    seed: true,
+  },
+  {
+    id: "seed-10",
+    number: null,
+    wish: "愿每个路过这里的人，都留下一颗星。",
+    note: "哪怕只有一句话。",
+    author: "守井人",
+    avatar: null,
+    color: "gold",
+    state: "open",
+    createdAt: "2026-12-23T17:20:00.000Z",
+    updatedAt: "2026-12-23T17:20:00.000Z",
+    url: null,
+    seed: true,
+  },
+  {
+    id: "seed-11",
+    number: null,
+    wish: "如果今夜你只说得出一个「累」字，也把它放进井里吧。",
+    note: "这里不检查愿望够不够漂亮。",
+    author: "守井人",
+    avatar: null,
+    color: "tide",
+    state: "open",
+    createdAt: "2026-12-23T17:23:00.000Z",
+    updatedAt: "2026-12-23T17:23:00.000Z",
+    url: null,
+    seed: true,
+  },
+  {
+    id: "seed-12",
+    number: null,
+    wish: "愿这口井接住的第一声回响，不是孤单。",
+    note: "是某个陌生人，也在抬头看同一片天。",
+    author: "守井人",
+    avatar: null,
+    color: "dusk",
+    state: "open",
+    createdAt: "2026-12-23T17:26:00.000Z",
+    updatedAt: "2026-12-23T17:26:00.000Z",
     url: null,
     seed: true,
   },
