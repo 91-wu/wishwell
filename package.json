@@ -1,6 +1,6 @@
 {
   "name": "wishwell",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "private": true,
   "type": "module",
   "description": "✦ A little GitHub well where wishes become stars.",
