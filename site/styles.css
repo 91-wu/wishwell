@@ -1754,6 +1754,11 @@ dialog.drawer {
   color: #b8d4ff;
 }
 
+.atlas-tag--meteor {
+  border-color: rgba(255, 206, 148, 0.34);
+  color: #ffd09c;
+}
+
 .atlas-empty {
   display: flex;
   flex-direction: column;

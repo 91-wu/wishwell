@@ -97,6 +97,11 @@ export class StarSky {
     this.dpr = 1;
     this.wishes = [];
     this.stars = [];
+    this.meteorWishes = [];
+    this.meteors = [];
+    this.pendingMeteorIds = [];
+    this.nextMeteorAt = 0;
+    this.meteorRng = createRng(0x3a77c0de);
     this.sprites = new Map();
     this.background = document.createElement("canvas");
     this.twinkles = [];
@@ -149,6 +154,8 @@ export class StarSky {
     this.measure();
     if (previousWidth === this.width && previousHeight === this.height) return;
     this.relayout(false);
+    this.meteors = [];
+    if (this.meteorWishes.length) this.nextMeteorAt = performance.now() + 1200;
   }
 
   measure() {
@@ -359,6 +366,125 @@ export class StarSky {
     this.queueFrame();
   }
 
+  /**
+   * Wishes that no longer hold a fixed place in the sky still live in the
+   * atlas. They cross the canvas now and then as meteors, no more than two at
+   * a time, so the night stays readable (and cheap to draw).
+   */
+  setMeteors(wishes, { initial = false } = {}) {
+    const previousIds = new Set(this.meteorWishes.map((wish) => wish.id));
+    this.meteorWishes = (Array.isArray(wishes) ? wishes : [])
+      .filter((wish) => wish && typeof wish.id === "string")
+      .map((wish) => ({ id: wish.id, color: wish.color }));
+    const available = new Set(this.meteorWishes.map((wish) => wish.id));
+    const now = performance.now();
+    this.pendingMeteorIds = this.pendingMeteorIds.filter((id) => available.has(id));
+    this.meteors = this.meteors.filter((meteor) => available.has(meteor.id));
+    if (!this.meteorWishes.length) {
+      this.meteors = [];
+      this.pendingMeteorIds = [];
+      this.nextMeteorAt = 0;
+      return;
+    }
+    if (initial) {
+      this.meteors = [];
+      this.pendingMeteorIds = [];
+      this.nextMeteorAt = now + 1400 + this.meteorRng() * 900;
+    } else {
+      const fresh = this.meteorWishes.filter((wish) => !previousIds.has(wish.id));
+      for (const wish of fresh) {
+        if (!this.pendingMeteorIds.includes(wish.id)) this.pendingMeteorIds.push(wish.id);
+      }
+      if (fresh.length) this.nextMeteorAt = Math.min(this.nextMeteorAt || Infinity, now + 450);
+      else if (!this.nextMeteorAt) this.nextMeteorAt = now + 1800;
+    }
+    this.queueFrame();
+  }
+
+  updateMeteors(now) {
+    if (!this.meteorWishes.length) return;
+    this.meteors = this.meteors.filter((meteor) => now - meteor.startedAt < meteor.duration);
+    if (now < this.nextMeteorAt) return;
+    if (this.meteors.length >= 2) {
+      this.nextMeteorAt = now + 600;
+      return;
+    }
+    let chosen = null;
+    while (this.pendingMeteorIds.length) {
+      const id = this.pendingMeteorIds.shift();
+      chosen = this.meteorWishes.find((wish) => wish.id === id) ?? null;
+      if (chosen) break;
+    }
+    if (!chosen) {
+      chosen = this.meteorWishes[Math.floor(this.meteorRng() * this.meteorWishes.length)];
+    }
+    this.launchMeteor(now, chosen);
+  }
+
+  launchMeteor(now, wish) {
+    if (!wish || !this.width || !this.height || this.reducedMotion.matches) return;
+    const { width, height } = this;
+    const startX = lerp(width * 0.42, width * 1.06, this.meteorRng());
+    const startY = lerp(-height * 0.04, height * 0.34, this.meteorRng());
+    const length = lerp(width * 0.27, width * 0.46, this.meteorRng());
+    const angle = lerp(Math.PI * 0.78, Math.PI * 0.92, this.meteorRng());
+    const duration = lerp(1150, 1850, this.meteorRng());
+    this.meteors.push({
+      id: wish.id,
+      color: wish.color,
+      startX,
+      startY,
+      endX: startX + Math.cos(angle) * length,
+      endY: startY + Math.sin(angle) * length,
+      startedAt: now,
+      duration,
+      size: lerp(0.82, 1.22, this.meteorRng()),
+    });
+    this.nextMeteorAt = now + duration + lerp(1900, 5200, this.meteorRng());
+  }
+
+  drawMeteors(now) {
+    if (!this.meteors.length) return;
+    const context = this.context;
+    const tailLength = clamp(this.width * 0.2, 130, 300);
+    for (const meteor of this.meteors) {
+      const progress = (now - meteor.startedAt) / meteor.duration;
+      if (progress < 0 || progress > 1) continue;
+      const eased = 1 - Math.pow(1 - progress, 2.2);
+      const x = lerp(meteor.startX, meteor.endX, eased);
+      const y = lerp(meteor.startY, meteor.endY, eased);
+      const angle = Math.atan2(meteor.endY - meteor.startY, meteor.endX - meteor.startX);
+      const tail = tailLength * meteor.size;
+      const tailX = x - Math.cos(angle) * tail;
+      const tailY = y - Math.sin(angle) * tail;
+      const fade = Math.min(1, progress * 12) * (1 - Math.pow(progress, 2.4));
+      if (fade <= 0) continue;
+      const rgb = (STAR_COLORS[meteor.color] ?? STAR_COLORS.gold).rgb.join(",");
+      const trail = context.createLinearGradient(x, y, tailX, tailY);
+      trail.addColorStop(0, `rgba(255, 255, 255, ${(0.92 * fade).toFixed(3)})`);
+      trail.addColorStop(0.12, `rgba(${rgb}, ${(0.76 * fade).toFixed(3)})`);
+      trail.addColorStop(0.46, `rgba(${rgb}, ${(0.24 * fade).toFixed(3)})`);
+      trail.addColorStop(1, `rgba(${rgb}, 0)`);
+      context.save();
+      context.globalCompositeOperation = "lighter";
+      context.lineCap = "round";
+      for (const [lineWidth, alpha] of [[7.5, 0.22], [2.6, 0.82], [0.9, 0.96]]) {
+        context.globalAlpha = alpha * fade;
+        context.strokeStyle = trail;
+        context.lineWidth = lineWidth * meteor.size;
+        context.beginPath();
+        context.moveTo(x, y);
+        context.lineTo(tailX, tailY);
+        context.stroke();
+      }
+      const sprite = this.spriteFor(meteor.color);
+      const headSize = 42 * meteor.size;
+      context.globalAlpha = Math.min(1, 0.92 * fade);
+      context.drawImage(sprite, x - headSize / 2, y - headSize / 2, headSize, headSize);
+      context.restore();
+    }
+  }
+
   /** Recompute positions after a resize or a font/layout change. */
   relayout(redraw = true) {
     if (!this.width || !this.height) return;
@@ -409,9 +535,12 @@ export class StarSky {
         star.bornAt = 0;
         star.flightDuration = 0;
       }
+      this.meteors = [];
+      this.pendingMeteorIds = [];
       this.parallax.x = this.parallax.y = 0;
       this.draw(performance.now());
     } else if (!this.raf) {
+      if (this.meteorWishes.length) this.nextMeteorAt = performance.now() + 900;
       this.raf = requestAnimationFrame(this.tick);
     }
   }
@@ -488,6 +617,7 @@ export class StarSky {
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const time = now / 1000;
+    if (!this.reducedMotion.matches) this.updateMeteors(now);
 
     // Gently wake the static dust.
     for (const twinkle of this.twinkles) {
@@ -601,6 +731,7 @@ export class StarSky {
         context.globalCompositeOperation = "lighter";
       }
     }
+    if (!this.reducedMotion.matches) this.drawMeteors(now);
     context.globalAlpha = 1;
     context.globalCompositeOperation = "source-over";
   }

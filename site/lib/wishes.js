@@ -9,6 +9,7 @@ export const WISH_TEXT_LIMIT = 60;
 export const NOTE_TEXT_LIMIT = 120;
 export const STORED_NOTE_LIMIT = 400;
 export const LOCAL_WISH_LIMIT = 50;
+export const SKY_STAR_LIMIT = 60;
 export const LOCAL_STORAGE_KEY = "wishwell:local-wishes:v1";
 export const DRAFT_STORAGE_KEY = "wishwell:composer-draft:v1";
 export const SOUND_STORAGE_KEY = "wishwell:sound:v1";
@@ -241,6 +242,46 @@ export function normalizeWishList(items, { seed = false, local = false } = {}) {
   return result;
 }
 
+/**
+ * Keep the night readable: opening wishes stay, and only the newest room
+ * keeps a fixed place in the sky. Older non-seed wishes become meteors —
+ * they are still in the atlas, but only flash across the canvas now and then.
+ */
+export function splitSkyStars(wishes, limit = SKY_STAR_LIMIT) {
+  const list = Array.isArray(wishes)
+    ? wishes.filter((wish) => wish && typeof wish === "object")
+    : [];
+  const seen = new Set();
+  const unique = [];
+  for (const wish of list) {
+    const id = String(wish.id ?? "");
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    unique.push(wish);
+  }
+
+  const seeds = unique.filter((wish) => wish.seed);
+  const others = unique.filter((wish) => !wish.seed);
+  const capacity = Math.max(0, Math.floor(Number(limit)) || 0);
+  const room = Math.max(0, capacity - seeds.length);
+  const newest = others
+    .slice()
+    .sort((left, right) => {
+      const leftTime = Date.parse(left.createdAt);
+      const rightTime = Date.parse(right.createdAt);
+      const delta =
+        (Number.isFinite(rightTime) ? rightTime : 0) -
+        (Number.isFinite(leftTime) ? leftTime : 0);
+      return delta !== 0 ? delta : String(right.id).localeCompare(String(left.id));
+    })
+    .slice(0, room);
+  const kept = new Set(newest.map((wish) => wish.id));
+  return {
+    lit: unique.filter((wish) => wish.seed || kept.has(wish.id)),
+    meteors: others.filter((wish) => !kept.has(wish.id)),
+  };
+}
+
 /** Derive "owner/repo" for project pages when no explicit repository is supplied. */
 export function inferGitHubRepo(locationLike) {
   const host = String(locationLike?.hostname ?? "");
@@ -379,6 +420,7 @@ export function filterWishes(items, { query = "", filter = "all" } = {}) {
       wish.seed ? "开井星愿 开井" : "",
       wish.local ? "本地星愿 本地" : "",
       wish.guest ? "远方寄来的星 寄来的 远方" : "",
+      wish.meteor ? "流星 meteor" : "",
     ]
       .join("\n")
       .toLocaleLowerCase();

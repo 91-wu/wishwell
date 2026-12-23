@@ -22,6 +22,7 @@
 - **能点开的星笺。** 轻触任何一颗星，会打开一张星笺：心愿、附言、落款、日期，以及这颗星在 Issue 里的来历。
 - **不登录，也能先点亮。** 点「投下一颗星」写下心愿，按「不登录，直接点亮」，它就会立刻从井口升起，存在这个浏览器里。打开这颗星点「复制链接」，会得到一条 `#wish=…` 星笺；朋友打开链接就能看见你的那句话。不需要 GitHub 账号，也不用下载任何东西。
 - **想让陌生人看见，再交给 GitHub。** 许愿窗里的第二个按钮「用 GitHub 发布到公共星图」会把心愿变成 Issue；约一分钟，它就会成为星图与星名录里的公共星。
+- **满了，就让旧星化作流星。** 常驻星超过 60 颗（含永远在场的 12 颗开井星愿）时，较旧的非开井星不再占固定位置，而是隔一会儿划过夜空。它们没有消失：仍留在星名录里，带「流星」标签，可以搜索、点开读。新星到来时，会看到刚让位的旧星化成流星的那一道光。
 - **每颗星都有自己的地址。** 翻开一颗星时，地址栏会记下它：真实与开井星是 `#star=…`，不登录点亮或从朋友那里寄来的星是 `#wish=…`。点星笺上的「复制链接」就能把这张星笺寄出去，打开链接的人会直接落在那颗星上。
 - **五束可以挑的光。** 月金、潮青、霞粉、夜紫、灯火。星星的位置、亮度与呼吸节奏，都由它的 Issue 编号和文字确定。
 - **星名录是另一种入口，也是一张可以搜索的索引。** 右上角的「星名录」把每颗星排成一列；可以搜索心愿、附言和作者，也可以只看「还亮着」或「已圆满」。结果数量会随着键入实时更新。
@@ -38,6 +39,10 @@
 
 <p align="center">
   <img src="docs/composer.jpg" alt="许愿窗：主要的金色按钮写着「不登录，直接点亮」，下面还有一个「用 GitHub 发布到公共星图」的次要按钮" width="68%">
+</p>
+
+<p align="center">
+  <img src="docs/meteor.jpg" alt="常驻星超过 60 颗后，旧星化作流星划过夜空；状态栏写着 142 颗星亮着 · 82 颗化作流星" width="100%">
 </p>
 
 ## ✦ 在本地遇见它
@@ -109,6 +114,7 @@ git push -u origin main
 - **指定仓库**：在 [site/config.js](site/config.js) 里填 `repository: "owner/repo"`。留空时，GitHub Pages 会自动认出自己的仓库；本地测试时也可以填上它来预览「已连接」的样子。
 - **换一束星色**：颜色表在 [site/lib/wishes.js](site/lib/wishes.js) 的 `STAR_COLORS`。请保留已有的五个键，或者连同 `COLOR_KEYS`、样式类一起改。
 - **换掉开井星愿**：在 [site/data/seeds.js](site/data/seeds.js) 里替换、增删那十二句开井心愿。
+- **调整流星门槛**：在 [site/lib/wishes.js](site/lib/wishes.js) 里改 `SKY_STAR_LIMIT`（默认 60 颗，含 12 颗开井星愿）。超过上限时保留最新的常驻星，较早的非开井星化作流星。
 - **换掉文案、社交卡片**：页面结构在 [site/index.html](site/index.html)，样式在 [site/styles.css](site/styles.css)，分享图在 [docs/social-preview.jpg](docs/social-preview.jpg)（同时用作 `site/assets/og-card.jpg`）。`index.html` 里的 `og:url` 和 `og:image` 已指向当前线上地址；如果你换了域名，记得一起改。
 
 ## ✦ 心愿的去向
@@ -187,7 +193,7 @@ wishwell/
 ├── scripts/preview.mjs         零依赖本地服务器
 ├── moderation.json             屏蔽短语与隐藏标签（内容审核配置）
 ├── SECURITY.md                安全边界与私密报告方式
-├── tests/                      29 个不联网的单元测试
+├── tests/                      30 个不联网的单元测试
 └── docs/                       README 与星名录截图、社交预览
 ```
 
@@ -217,6 +223,10 @@ publishing it to the public map through GitHub is an optional second action.
 The atlas can be searched or filtered by state. Deployment takes two clicks —
 enable GitHub Pages (Source:
 GitHub Actions), then run the **✦ 星愿井** workflow.
+
+When the fixed sky reaches its limit (60 by default, including the 12 opening
+wishes), older non-opening wishes become occasional meteors instead of taking
+a permanent spot. They stay searchable in the atlas with a 流星 tag.
 
 Moderation is two-layered: blocked phrases are skipped before a star is written,
 and a maintainer can hide any issue by adding the `wishwell:hidden` label.

@@ -5,6 +5,7 @@ import {
   COLOR_KEYS,
   LOCAL_WISH_LIMIT,
   NOTE_TEXT_LIMIT,
+  SKY_STAR_LIMIT,
   buildIssueUrl,
   cleanNote,
   cleanWishTitle,
@@ -21,6 +22,7 @@ import {
   readColorChoice,
   starIdFromHash,
   starLinkHash,
+  splitSkyStars,
   textLength,
   toWish,
 } from "../site/lib/wishes.js";
@@ -270,4 +272,39 @@ test("a no-login wish can travel inside a safe #wish= link", () => {
   assert.equal(decodeGuestWish(Buffer.from("not json").toString("base64url")), null);
   assert.equal(guestWishFromHash("#star=seed-01"), null);
   assert.equal(encodeGuestWish({ wish: "   " }), "");
+});
+
+test("older wishes become meteors once the fixed sky is full", () => {
+  const seeds = Array.from({ length: 12 }, (_, index) => ({
+    id: `seed-${String(index + 1).padStart(2, "0")}`,
+    seed: true,
+    createdAt: "2025-01-01T00:00:00.000Z",
+  }));
+  const others = Array.from(
+    { length: SKY_STAR_LIMIT - seeds.length + 9 },
+    (_, index) => ({
+      id: `issue-${index + 1}`,
+      createdAt: new Date(Date.UTC(2026, 0, 1, 0, 0, index)).toISOString(),
+    }),
+  );
+  const sky = splitSkyStars([...seeds, ...others]);
+  assert.equal(SKY_STAR_LIMIT, 60);
+  assert.equal(sky.lit.length, SKY_STAR_LIMIT);
+  assert.equal(sky.meteors.length, 9);
+  assert.equal(sky.lit.filter((wish) => wish.seed).length, 12);
+  assert.deepEqual(
+    sky.meteors.map((wish) => wish.id),
+    others.slice(0, 9).map((wish) => wish.id),
+  );
+  assert.equal(sky.lit.some((wish) => wish.id === others.at(-1).id), true);
+
+  const exactlyFull = splitSkyStars([...seeds, ...others.slice(0, SKY_STAR_LIMIT - seeds.length)]);
+  assert.equal(exactlyFull.lit.length, SKY_STAR_LIMIT);
+  assert.equal(exactlyFull.meteors.length, 0);
+
+  const tiny = splitSkyStars([...seeds, ...others], 5);
+  assert.equal(tiny.lit.length, 12);
+  assert.equal(tiny.lit.every((wish) => wish.seed), true);
+  assert.equal(tiny.meteors.length, others.length);
+  assert.deepEqual(splitSkyStars(null), { lit: [], meteors: [] });
 });

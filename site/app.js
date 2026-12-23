@@ -26,6 +26,7 @@ import {
   inferGitHubRepo,
   normalizeWishList,
   parseLocalWishes,
+  splitSkyStars,
   starIdFromHash,
   starLinkHash,
   textLength,
@@ -126,6 +127,9 @@ const state = {
   localWishes: [],
   seeds: [],
   guestWishes: [],
+  skyWishes: [],
+  meteors: [],
+  meteorIds: new Set(),
   dataUpdatedAt: null,
   activeStarId: null,
   handedOff: false,
@@ -477,7 +481,13 @@ function coerceData(raw) {
 }
 
 function rebuildVisible() {
-  state.visible = [...state.seeds, ...state.realWishes, ...state.guestWishes, ...state.localWishes];
+  const all = [...state.seeds, ...state.realWishes, ...state.guestWishes, ...state.localWishes];
+  const sky = splitSkyStars(all);
+  const meteorIds = new Set(sky.meteors.map((wish) => wish.id));
+  state.visible = all.map((wish) => (meteorIds.has(wish.id) ? { ...wish, meteor: true } : wish));
+  state.skyWishes = state.visible.filter((wish) => !wish.meteor);
+  state.meteors = state.visible.filter((wish) => wish.meteor);
+  state.meteorIds = meteorIds;
 }
 
 function ensureGuestWish(guest) {
@@ -487,7 +497,8 @@ function ensureGuestWish(guest) {
   state.guestWishes = [...state.guestWishes.slice(-11), guest];
   rebuildVisible();
   updateChrome();
-  sky.setWishes(state.visible, { initial: false });
+  sky.setWishes(state.skyWishes, { initial: false });
+  sky.setMeteors(state.meteors, { initial: false });
   syncOpenDialogs();
   return guest;
 }
@@ -512,12 +523,15 @@ function updateChrome() {
       : "夜空正在醒来 · 本地预览";
   } else if (state.connected) {
     const people = new Set(state.realWishes.map((wish) => wish.author)).size;
-    dom.statText.textContent =
-      state.realWishes.length === 0 && state.localWishes.length === 0 && state.guestWishes.length === 0
-        ? `开井的 ${state.seeds.length} 颗星亮着 · 第一颗真实心愿等你来点`
-        : `此刻，夜空里有 ${count} 颗星亮着${people ? ` · ${people} 位许愿人留下了心愿` : ""}`;
+    if (state.realWishes.length === 0 && state.localWishes.length === 0 && state.guestWishes.length === 0) {
+      dom.statText.textContent = `开井的 ${state.seeds.length} 颗星亮着 · 第一颗真实心愿等你来点`;
+    } else if (state.meteors.length) {
+      dom.statText.textContent = `此刻，夜空里有 ${count} 颗星亮着 · ${state.meteors.length} 颗化作流星`;
+    } else {
+      dom.statText.textContent = `此刻，夜空里有 ${count} 颗星亮着${people ? ` · ${people} 位许愿人留下了心愿` : ""}`;
+    }
   } else {
-    dom.statText.textContent = `此刻，夜空里有 ${count} 颗星亮着`;
+    dom.statText.textContent = `此刻，夜空里有 ${count} 颗星亮着${state.meteors.length ? ` · ${state.meteors.length} 颗化作流星` : ""}`;
   }
   dom.peekLabel.textContent = count ? "先听一颗星的心愿" : "翻开星名录";
 }
@@ -537,7 +551,8 @@ function syncOpenDialogs() {
 function applyVisibleState({ initial = false } = {}) {
   rebuildVisible();
   updateChrome();
-  sky.setWishes(state.visible, { initial });
+  sky.setWishes(state.skyWishes, { initial });
+  sky.setMeteors(state.meteors, { initial });
   syncOpenDialogs();
 }
 
@@ -549,6 +564,7 @@ function applyData(raw, { initial = false, announceNew = false } = {}) {
   const previousUpdatedAt = state.dataUpdatedAt;
   const previousRepo = state.repo;
   const previousIds = new Set(state.realWishes.map((wish) => wish.id));
+  const previousMeteorIds = new Set(state.meteors.map((wish) => wish.id));
 
   state.data = data;
   const nextRepo = resolveRepository(data);
@@ -573,11 +589,12 @@ function applyData(raw, { initial = false, announceNew = false } = {}) {
   openStarFromLocation();
 
   if (announceNew && !initial && freshStars.length > 0) {
-    announce(
+    const message =
       freshStars.length === 1
         ? "✦ 一颗新的星，亮了。"
-        : `✦ 星图更新了，${freshStars.length} 颗新星亮了起来。`,
-    );
+        : `✦ 星图更新了，${freshStars.length} 颗新星亮了起来。`;
+    const newMeteors = state.meteors.filter((wish) => !previousMeteorIds.has(wish.id)).length;
+    announce(newMeteors ? `${message} 有旧星化作流星。` : message);
   }
 }
 
@@ -696,6 +713,7 @@ function renderAtlas({ announce = false } = {}) {
     if (wish.seed) meta.append(createElement("span", "atlas-tag", "开井"));
     if (wish.local) meta.append(createElement("span", "atlas-tag atlas-tag--local", "本地"));
     if (wish.guest) meta.append(createElement("span", "atlas-tag atlas-tag--guest", "寄来"));
+    if (wish.meteor) meta.append(createElement("span", "atlas-tag atlas-tag--meteor", "流星"));
     if (wish.state === "closed") meta.append(createElement("span", "atlas-tag", "已圆满"));
     copy.append(meta);
     button.append(dot, copy);
@@ -713,6 +731,7 @@ function renderAtlas({ announce = false } = {}) {
   else if (activeFilter === "closed") emptyMessage = "今夜还没有圆满的星。";
   else if (activeFilter === "open") emptyMessage = "没有还亮着的星。";
   dom.atlasEmptyText.textContent = emptyMessage;
+  const meteorBit = state.meteors.length ? `，${state.meteors.length} 颗化作流星` : "";
   let summaryText;
   if (total === 0) {
     summaryText = "还没有星星入册。";
@@ -728,10 +747,10 @@ function renderAtlas({ announce = false } = {}) {
   } else if (state.connected) {
     const localBit = state.localWishes.length ? `，${state.localWishes.length} 颗只在此浏览器` : "";
     const guestBit = state.guestWishes.length ? `，${state.guestWishes.length} 颗从链接寄来` : "";
-    summaryText = `共 ${total} 颗星 · ${state.realWishes.length} 颗来自 GitHub，${state.seeds.length} 颗是开井星愿${localBit}${guestBit}`;
+    summaryText = `共 ${total} 颗星 · ${state.realWishes.length} 颗来自 GitHub，${state.seeds.length} 颗是开井星愿${localBit}${guestBit}${meteorBit}`;
   } else {
     const guestBit = state.guestWishes.length ? `，${state.guestWishes.length} 颗从链接寄来` : "";
-    summaryText = `本地夜空 · 共 ${total} 颗星，其中 ${state.seeds.length} 颗是开井星愿${guestBit}`;
+    summaryText = `本地夜空 · 共 ${total} 颗星，其中 ${state.seeds.length} 颗是开井星愿${guestBit}${meteorBit}`;
   }
   dom.atlasSummary.textContent = summaryText;
   updateAtlasFilterButtons(counts, activeFilter);
@@ -821,10 +840,10 @@ function initAtlas() {
    -------------------------------------------------------------------------- */
 
 function starCode(wish) {
-  if (wish.guest) return "远方的星 · 从链接寄来";
-  if (wish.local) return "本地星愿 · 只属于今夜";
+  if (wish.guest) return `${wish.meteor ? "流星" : "远方的星"} · 从链接寄来`;
+  if (wish.local) return `${wish.meteor ? "流星" : "本地星愿"} · 只属于今夜`;
   if (wish.seed) return `开井星愿 · No. ${wish.id.replace(/^seed-/, "")}`;
-  return `星笺 · No. ${String(wish.number ?? "?").padStart(4, "0")}`;
+  return `${wish.meteor ? "流星" : "星笺"} · No. ${String(wish.number ?? "?").padStart(4, "0")}`;
 }
 
 function starAuthorName(wish) {
@@ -912,6 +931,7 @@ function renderStar(wish, { swapping = false } = {}) {
   if (wish.seed) tags.push("开井星愿");
   if (wish.guest) tags.push("远方寄来的星");
   if (wish.local) tags.push("本地星愿");
+  if (wish.meteor) tags.push("流星");
   if (wish.state === "closed") tags.push("已圆满");
   dom.starTags.replaceChildren(
     ...tags.map((text) => createElement("span", "star-tag", text)),
@@ -1134,6 +1154,7 @@ function submitLocalWish(values) {
     local: true,
   };
 
+  const previousMeteorIds = new Set(state.meteors.map((item) => item.id));
   const next = [...state.localWishes, wish].slice(-LOCAL_WISH_LIMIT);
   const stored = writeStorage(LOCAL_STORAGE_KEY, JSON.stringify(next));
   state.localWishes = next;
@@ -1141,10 +1162,11 @@ function submitLocalWish(values) {
   dom.wishDialog.close();
   applyVisibleState();
   state.chime.playWish();
+  const newMeteors = state.meteors.filter((item) => !previousMeteorIds.has(item.id)).length;
   announce(
-    stored
+    `${stored
       ? "✦ 你的星亮了。它留在这个浏览器里；复制链接可以让朋友看见。"
-      : "✦ 你的星亮了——只是这个浏览器没记住它。",
+      : "✦ 你的星亮了——只是这个浏览器没记住它。"}${newMeteors ? " 有旧星化作流星。" : ""}`,
   );
 }
 
