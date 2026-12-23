@@ -10,7 +10,7 @@
 
 星愿井是一个可以直接住进 GitHub 的小项目：不用服务器、不用数据库、不用 npm 依赖。
 每个打开的真实 Issue 都会被 GitHub Actions 收进星图，变成 Canvas 夜空里一颗能点开的星。
-陌生人抬头时，会看见你写下的那句话。
+陌生人抬头时，会看见你写下的那句话。不用登录，也能先点亮一颗只属于此刻的星，再把它的链接寄给朋友。
 
 <p align="center">
   <img src="docs/star-letter.jpg" alt="星笺弹窗：一颗玫红色的星，旁边写着一段关于写作的心愿" width="88%">
@@ -33,7 +33,7 @@
 - **安静、克制、没有追踪。** 没有分析脚本、没有 Cookie、没有外部 CDN。连插画和字体子集都在仓库里。
 
 <p align="center">
-  <img src="docs/atlas.jpg" alt="星名录：搜索「好」之后筛出四颗星，并在结果上方显示全部、还亮着和已圆满的数量" width="72%">
+  <img src="docs/atlas.jpg" alt="星名录：搜索「好」之后筛出五颗星，并在结果上方显示全部、还亮着和已圆满的数量" width="72%">
 </p>
 
 <p align="center">
