@@ -636,9 +636,9 @@ h1 {
 .well-scene .christmas-tree {
   position: absolute;
   left: -22%;
-  bottom: 13%;
+  bottom: 18%;
   display: none;
-  width: 40%;
+  width: 36%;
   height: auto;
   filter: drop-shadow(0 0 22px rgba(255, 204, 139, 0.2)) drop-shadow(0 19px 26px rgba(0, 0, 0, 0.38));
 }
