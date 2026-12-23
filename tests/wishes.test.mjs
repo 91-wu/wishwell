@@ -8,11 +8,14 @@ import {
   cleanNote,
   cleanWishTitle,
   fallbackColor,
+  filterWishes,
   inferGitHubRepo,
   isWishIssue,
   normalizeWishList,
   parseLocalWishes,
   readColorChoice,
+  starIdFromHash,
+  starLinkHash,
   textLength,
   toWish,
 } from "../site/lib/wishes.js";
@@ -173,4 +176,41 @@ test("GitHub Pages project addresses can identify their own repository", () => {
 test("exported text limits are sensible and numeric", () => {
   assert.equal(NOTE_TEXT_LIMIT, 120);
   assert.ok(Array.isArray(COLOR_KEYS) && COLOR_KEYS.length >= 4);
+});
+
+test("a star's share link round-trips through the URL fragment", () => {
+  assert.equal(starLinkHash("issue-12"), "#star=issue-12");
+  assert.equal(starLinkHash("seed-05"), "#star=seed-05");
+  assert.equal(starLinkHash("local-my0c8m7y-217b3d6aff"), "#star=local-my0c8m7y-217b3d6aff");
+  assert.equal(starIdFromHash("#star=issue-12"), "issue-12");
+  assert.equal(starIdFromHash("star=seed-05&from=friend"), "seed-05");
+  assert.equal(starIdFromHash(starLinkHash("issue-12")), "issue-12");
+  assert.equal(starIdFromHash("#hero-title"), null);
+  assert.equal(starIdFromHash("#star=%3Cscript%3E"), null);
+  assert.equal(starIdFromHash(""), null);
+  assert.equal(starIdFromHash(null), null);
+  assert.equal(starLinkHash("not a valid id"), "");
+  assert.equal(starLinkHash("<script>"), "");
+});
+
+test("the atlas can search text, notes and authors, and filter by state", () => {
+  const wishes = [
+    { id: "a", wish: "愿外婆家的桂花树开花", note: "九月的风", author: "moon", state: "open", seed: false, local: false },
+    { id: "b", wish: "A quiet morning in English", note: "", author: "Alice", state: "closed", seed: false, local: false },
+    { id: "c", wish: "愿所有等待的人都有好消息", note: "", author: "lin", state: "closed", seed: true, local: false },
+    { id: "d", wish: "本地试投的星", note: "", author: "今夜的你", state: "open", seed: false, local: true },
+  ];
+  assert.deepEqual(filterWishes(wishes, { query: "桂花" }).map((wish) => wish.id), ["a"]);
+  assert.deepEqual(filterWishes(wishes, { query: "九月" }).map((wish) => wish.id), ["a"]);
+  assert.deepEqual(filterWishes(wishes, { query: "alice" }).map((wish) => wish.id), ["b"]);
+  assert.deepEqual(filterWishes(wishes, { query: "@alice" }).map((wish) => wish.id), ["b"]);
+  assert.deepEqual(filterWishes(wishes, { query: "愿", filter: "closed" }).map((wish) => wish.id), ["c"]);
+  assert.deepEqual(filterWishes(wishes, { filter: "open" }).map((wish) => wish.id), ["a", "d"]);
+  assert.deepEqual(filterWishes(wishes, { filter: "closed" }).map((wish) => wish.id), ["b", "c"]);
+  assert.deepEqual(filterWishes(wishes, { query: "外婆 九月" }).map((wish) => wish.id), ["a"]);
+  assert.deepEqual(filterWishes(wishes, { query: "九月 桂花" }).map((wish) => wish.id), ["a"]);
+  assert.deepEqual(filterWishes(wishes, { query: "不存在" }), []);
+  assert.equal(filterWishes(wishes, { filter: "something-else" }).length, 4);
+  assert.equal(filterWishes(wishes, { query: "   " }).length, 4);
+  assert.deepEqual(filterWishes(null), []);
 });

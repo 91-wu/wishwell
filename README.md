@@ -19,12 +19,17 @@
 
 - **一颗星，就是一个真实的心愿。** 打开一个 Issue，它的标题是心愿，正文是附言，GitHub 用户名则自动成为落款。
 - **能点开的星笺。** 轻触任何一颗星，会打开一张星笺：心愿、附言、落款、日期，以及这颗星在 Issue 里的来历。
+- **每颗星都有自己的地址。** 翻开一颗星时，地址栏会悄悄记下它（`#star=…`）。点星笺上的「复制链接」，就能把这张星笺寄给朋友；打开链接的人会直接落在那颗星上。本地试投的星只属于当前浏览器，所以不提供分享按钮。
 - **五束可以挑的光。** 月金、潮青、霞粉、夜紫、灯火。星星的位置、亮度与呼吸节奏，都由它的 Issue 编号和文字确定。
-- **星名录是另一种入口。** 右上角的「星名录」把每颗星排成一列，方便键盘操作，也方便不想在星点里找来找去的人。
+- **星名录是另一种入口，也是一张可以搜索的索引。** 右上角的「星名录」把每颗星排成一列；可以搜索心愿、附言和作者，也可以只看「还亮着」或「已圆满」。结果数量会随着键入实时更新。
 - **星星会跟着 Issue 生长。** 改写标题或附言，星星也会换句话；关闭 Issue，它会多一枚「已圆满」的印记；重新打开，又继续亮着。
 - **本地也可以先玩。** 没有连上 GitHub 的时候，页面自带九颗示例星和一整个本地试夜。在那里许下的愿会立刻从井口升起，只保存在当前浏览器里，不会被上传。
 - **可选的「星声」。** 打开右上角的小喇叭，点开星星或投下一颗星时，会听见一段用 Web Audio 合成的轻铃。默认安静。
 - **安静、克制、没有追踪。** 没有分析脚本、没有 Cookie、没有外部 CDN。连插画和字体子集都在仓库里。
+
+<p align="center">
+  <img src="docs/atlas.jpg" alt="星名录：搜索「好」之后筛出四颗星，并在结果上方显示全部、还亮着和已圆满的数量" width="72%">
+</p>
 
 ## ✦ 在本地遇见它
 
@@ -43,7 +48,7 @@ node scripts/preview.mjs
 本地预览时，你会看到：
 
 - 九颗带「示例星愿」标签的种子星星（它们只存在于本地演示，是温柔的小虚构；上线后不会出现）；
-- 完整的许愿、点星、星名录、星笺、「再听一颗」和可选星声；
+- 完整的许愿、点星、可搜索的星名录、星笺、「再听一颗」、复制星笺链接和可选星声；
 - 你投下的本地心愿会存进 `localStorage`，刷新后仍在；你可以在星名录底部把它们清空。
 
 运行那口井自己的小规则：
@@ -132,8 +137,8 @@ gh-pages 上的静态夜空
 - **星星不会挡住你读字。** [site/lib/sky-layout.js](site/lib/sky-layout.js) 会避开标题、水井和页脚，用确定性随机数把每颗星放在可读的夜空里；同一天空每次打开，星座都在同一个地方。
 - **会呼吸的 Canvas。** [site/sky.js](site/sky.js) 先把星尘画在离屏画布上，再用加色混合的发光精灵画心愿；新星会从井口沿着一条小弧线升起。指针移动时，不同深度的星会有不同幅度的视差。
 - **不失控的自动化。** [.github/scripts/build-wishes.mjs](.github/scripts/build-wishes.mjs) 用内置 `fetch` 读取 Issues 并翻页；没有变化时不会产生提交。[.github/scripts/reply-to-issue.mjs](.github/scripts/reply-to-issue.mjs) 用隐藏标记保证同一个 Issue 只会收到一次问候。
-- **AI 与忙碌的人都能读。** 页面用原生 `<dialog>` 管理星笺、许愿窗与星名录；支持 `Esc` 关闭、键盘访问、`:focus-visible`，并在 `prefers-reduced-motion` 下让所有星星直接落位、停止 Canvas 动画。
-- **字体是带上的。** 标题与界面字使用从 Noto Serif SC / Noto Sans SC 压出的 WOFF2 子集，共约 230 KB；完整许可与来源见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。心愿意外的汉字会自然回退到系统宋体 / 黑体。
+- **键盘、读屏和忙碌的人都能读。** 页面用原生 `<dialog>` 管理星笺、许愿窗与星名录；搜索有实时读屏反馈，`Esc` 会先清空搜索、再关闭抽屉；支持键盘访问、`:focus-visible`，并在 `prefers-reduced-motion` 下让所有星星直接落位、停止 Canvas 动画。
+- **字体是带上的。** 标题与界面字使用从 Noto Serif SC / Noto Sans SC 压出的 WOFF2 子集，共约 240 KB；完整许可与来源见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。心意愿外的汉字会自然回退到系统宋体 / 黑体。
 
 目录地图：
 
@@ -151,8 +156,8 @@ wishwell/
 │   ├── scripts/                Issue → 星图，以及 Issue 里的回信
 │   └── ISSUE_TEMPLATE/wish.md  「✦ 投下一颗星」模板
 ├── scripts/preview.mjs         零依赖本地服务器
-├── tests/                      23 个不联网的单元测试
-└── docs/                       README 截图与社交预览
+├── tests/                      25 个不联网的单元测试
+└── docs/                       README 与星名录截图、社交预览
 ```
 
 ## ✦ 可以继续玩的魔法
@@ -174,7 +179,8 @@ wish, and a GitHub Action turns it into a star on a hand-painted canvas sky,
 published with GitHub Pages. Edit an issue to change its star, close it to mark
 the wish as fulfilled, delete it to let the star return to the night.
 The local preview ships with nine fictional seed wishes and works entirely in
-your browser. Deployment takes two clicks — enable GitHub Pages (Source:
+your browser. Every star has a shareable `#star=…` address, and the atlas can
+be searched or filtered by state. Deployment takes two clicks — enable GitHub Pages (Source:
 GitHub Actions), then run the **✦ 星愿井** workflow.
 
 Made for quiet corners of the internet. Code under MIT; embedded Noto font

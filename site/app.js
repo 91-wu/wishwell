@@ -7,6 +7,7 @@
  */
 
 import {
+  ATLAS_FILTERS,
   COLOR_KEYS,
   DRAFT_STORAGE_KEY,
   LOCAL_STORAGE_KEY,
@@ -17,10 +18,13 @@ import {
   cleanNote,
   cleanWishTitle,
   fallbackColor,
+  filterWishes,
   hashString,
   inferGitHubRepo,
   normalizeWishList,
   parseLocalWishes,
+  starIdFromHash,
+  starLinkHash,
   textLength,
 } from "./lib/wishes.js";
 import { StarSky } from "./sky.js";
@@ -88,7 +92,18 @@ const dom = {
   starDate: $("#star-date"),
   starTags: $("#star-tags"),
   starLink: $("#star-link"),
+  starShare: $("#star-share"),
+  starShareLabel: $("#star-share-label"),
+  starShareStatus: $("#star-share-status"),
+  starFootActions: $(".star-foot-actions"),
   starNext: $("#star-next"),
+
+  atlasTools: $("#atlas-tools"),
+  atlasSearch: $("#atlas-search"),
+  atlasSearchClear: $("#atlas-search-clear"),
+  atlasFilters: $("#atlas-filters"),
+  atlasEmptyText: $("#atlas-empty-text"),
+  atlasResultStatus: $("#atlas-result-status"),
 };
 
 const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
@@ -116,6 +131,9 @@ const state = {
   isRefreshing: false,
   lastFetchAt: 0,
   chime: null,
+  atlasQuery: "",
+  atlasFilter: "all",
+  shareTimer: 0,
 };
 
 /* --------------------------------------------------------------------------
@@ -198,6 +216,64 @@ function sortedVisible() {
     const delta = Date.parse(right.createdAt) - Date.parse(left.createdAt);
     return Number.isFinite(delta) && delta !== 0 ? delta : right.id.localeCompare(left.id);
   });
+}
+
+function makeStarUrl(id) {
+  const hash = starLinkHash(id);
+  if (!hash) return "";
+  const url = new URL(window.location.href);
+  url.hash = hash.slice(1);
+  return url.href;
+}
+
+function rememberStarHash(id) {
+  const hash = starLinkHash(id);
+  if (!hash || window.location.hash === hash) return;
+  const url = new URL(window.location.href);
+  url.hash = hash.slice(1);
+  try {
+    window.history.replaceState(window.history.state, "", url.href);
+  } catch {
+    // Hash updates are a nicety, never a requirement for opening a star.
+  }
+}
+
+function forgetStarHash() {
+  if (!starIdFromHash(window.location.hash)) return;
+  const url = new URL(window.location.href);
+  url.hash = "";
+  try {
+    window.history.replaceState(window.history.state, "", url.href);
+  } catch {
+    // See above: a locked-down frame can still enjoy the letters.
+  }
+}
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // The clipboard permission can be denied; the older route may still work.
+  }
+  try {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.top = "-1000px";
+    area.style.opacity = "0";
+    document.body.append(area);
+    area.select();
+    area.setSelectionRange(0, area.value.length);
+    const copied = document.execCommand("copy");
+    area.remove();
+    return copied;
+  } catch {
+    return false;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -466,6 +542,7 @@ function applyData(raw, { initial = false, announceNew = false } = {}) {
 
   applyVisibleState({ initial });
   syncComposerMode();
+  openStarFromLocation();
 
   if (announceNew && !initial && freshStars.length > 0) {
     announce(
@@ -542,12 +619,34 @@ function createElement(tag, className, text) {
   return node;
 }
 
-function renderAtlas() {
+function updateAtlasFilterButtons(counts, activeFilter) {
+  for (const button of $$(".atlas-filter", dom.atlasFilters)) {
+    const filter = button.dataset.atlasFilter;
+    const active = filter === activeFilter;
+    button.setAttribute("aria-pressed", String(active));
+    button.classList.toggle("is-active", active);
+    const count = button.querySelector(".atlas-filter-count");
+    if (count) count.textContent = String(counts[filter] ?? 0);
+  }
+}
+
+function renderAtlas({ announce = false } = {}) {
   const ordered = sortedVisible();
-  const count = ordered.length;
+  const total = ordered.length;
+  const activeFilter = ATLAS_FILTERS.includes(state.atlasFilter) ? state.atlasFilter : "all";
+  const query = state.atlasQuery;
+  const queryMatched = filterWishes(ordered, { query });
+  const counts = {
+    all: queryMatched.length,
+    open: queryMatched.filter((wish) => wish.state !== "closed").length,
+    closed: queryMatched.filter((wish) => wish.state === "closed").length,
+  };
+  const filtered = filterWishes(ordered, { query, filter: activeFilter });
+  const narrowing = Boolean(query.trim()) || activeFilter !== "all";
+  const count = filtered.length;
 
   dom.atlasList.replaceChildren();
-  for (const wish of ordered) {
+  for (const wish of filtered) {
     const item = document.createElement("li");
     const button = createElement("button", `atlas-item c-${wish.color}`);
     button.type = "button";
@@ -575,26 +674,43 @@ function renderAtlas() {
     dom.atlasList.append(item);
   }
 
+  dom.atlasTools.hidden = total === 0;
+  dom.atlasSearchClear.hidden = dom.atlasSearch.value.length === 0;
   dom.atlasList.hidden = count === 0;
   dom.atlasEmpty.hidden = count !== 0;
+  let emptyMessage = "没有找到这颗星。";
+  if (total === 0) emptyMessage = "夜空还空着，第一颗星等你点亮。";
+  else if (query.trim()) emptyMessage = "没有找到这颗星，换个词试试看。";
+  else if (activeFilter === "closed") emptyMessage = "今夜还没有圆满的星。";
+  else if (activeFilter === "open") emptyMessage = "没有还亮着的星。";
+  dom.atlasEmptyText.textContent = emptyMessage;
   dom.atlasSummary.textContent =
-    count === 0
+    total === 0
       ? "还没有星星入册。"
-      : state.connected
-        ? `共 ${count} 颗星 · 每一颗都来自一个公开的 GitHub Issue`
-        : `本地夜空 · 共 ${count} 颗星，其中 ${state.seeds.length} 颗是示例星愿`;
+      : narrowing
+        ? `共 ${total} 颗星 · 当前筛出 ${count} 颗`
+        : state.connected
+          ? `共 ${total} 颗星 · 每一颗都来自一个公开的 GitHub Issue`
+          : `本地夜空 · 共 ${total} 颗星，其中 ${state.seeds.length} 颗是示例星愿`;
+  updateAtlasFilterButtons(counts, activeFilter);
 
   dom.localClear.hidden = state.localWishes.length === 0;
   dom.localClear.textContent = state.clearArmed
     ? "再点一次，真的清空"
     : `清空本地星愿（${state.localWishes.length}）`;
   dom.localNote.hidden = state.localWishes.length === 0;
-  dom.atlasList.scrollTop = 0;
+  if (announce) {
+    dom.atlasResultStatus.textContent = `当前有 ${count} 颗星，共 ${total} 颗。`;
+  }
 }
 
 function openAtlas() {
   state.clearArmed = false;
   window.clearTimeout(state.clearTimer);
+  state.atlasQuery = "";
+  state.atlasFilter = "all";
+  dom.atlasSearch.value = "";
+  dom.atlasResultStatus.textContent = "";
   renderAtlas();
   if (!dom.atlasDialog.open) dom.atlasDialog.showModal();
   dom.atlasScroll.scrollTop = 0;
@@ -605,6 +721,36 @@ function initAtlas() {
   dom.atlasList.addEventListener("click", (event) => {
     const button = event.target.closest("[data-star-id]");
     if (button) openStar(button.dataset.starId);
+  });
+  dom.atlasSearch.addEventListener("input", () => {
+    state.atlasQuery = dom.atlasSearch.value;
+    renderAtlas({ announce: true });
+    dom.atlasScroll.scrollTop = 0;
+  });
+  dom.atlasSearch.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !dom.atlasSearch.value) return;
+    event.preventDefault();
+    event.stopPropagation();
+    dom.atlasSearch.value = "";
+    state.atlasQuery = "";
+    renderAtlas({ announce: true });
+    dom.atlasScroll.scrollTop = 0;
+  });
+  dom.atlasSearchClear.addEventListener("click", () => {
+    dom.atlasSearch.value = "";
+    state.atlasQuery = "";
+    renderAtlas({ announce: true });
+    dom.atlasScroll.scrollTop = 0;
+    dom.atlasSearch.focus();
+  });
+  dom.atlasFilters.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-atlas-filter]");
+    if (!button) return;
+    const nextFilter = button.dataset.atlasFilter;
+    if (!ATLAS_FILTERS.includes(nextFilter)) return;
+    state.atlasFilter = nextFilter;
+    renderAtlas({ announce: true });
+    dom.atlasScroll.scrollTop = 0;
   });
   dom.atlasWish.addEventListener("click", openWishComposer);
   dom.localClear.addEventListener("click", () => {
@@ -665,7 +811,45 @@ function renderStarAvatar(wish) {
   dom.starAvatar.append(image);
 }
 
+function resetStarShareFeedback() {
+  window.clearTimeout(state.shareTimer);
+  state.shareTimer = 0;
+  dom.starShare.classList.remove("is-copied", "is-failed");
+  dom.starShare.removeAttribute("aria-busy");
+  dom.starShareLabel.textContent = "复制链接";
+  dom.starShare.setAttribute("aria-label", "复制这颗星的分享链接");
+  dom.starShareStatus.textContent = "";
+}
+
+async function shareActiveStar() {
+  if (dom.starShare.getAttribute("aria-busy") === "true") return;
+  const wish = state.visible.find((candidate) => candidate.id === state.activeStarId);
+  if (!wish || wish.local) return;
+  const link = makeStarUrl(wish.id);
+  if (!link) return;
+
+  const starId = wish.id;
+  window.clearTimeout(state.shareTimer);
+  dom.starShare.setAttribute("aria-busy", "true");
+  const copied = await copyText(link);
+  if (state.activeStarId !== starId) return;
+
+  dom.starShare.removeAttribute("aria-busy");
+  dom.starShare.classList.toggle("is-copied", copied);
+  dom.starShare.classList.toggle("is-failed", !copied);
+  dom.starShareLabel.textContent = copied ? "已复制链接" : "请复制地址栏";
+  dom.starShare.setAttribute(
+    "aria-label",
+    copied ? "分享链接已复制" : "复制失败，请从地址栏复制链接",
+  );
+  dom.starShareStatus.textContent = copied
+    ? "星笺链接已复制，可以寄给朋友了。"
+    : "没能自动复制，请从地址栏复制链接。";
+  state.shareTimer = window.setTimeout(resetStarShareFeedback, 2800);
+}
+
 function renderStar(wish, { swapping = false } = {}) {
+  resetStarShareFeedback();
   dom.starCard.className = `star-card c-${wish.color}${swapping ? " is-swapping" : ""}`;
   dom.starCode.textContent = starCode(wish);
   dom.starWish.textContent = wish.wish;
@@ -695,12 +879,15 @@ function renderStar(wish, { swapping = false } = {}) {
     dom.starLink.hidden = true;
     dom.starLink.removeAttribute("href");
   }
-  dom.starNext.hidden = state.visible.length < 2;
+  const hasOtherStars = state.visible.length > 1;
+  dom.starShare.hidden = Boolean(wish.local);
+  dom.starNext.hidden = !hasOtherStars;
+  dom.starFootActions.hidden = Boolean(wish.local) && !hasOtherStars;
 }
 
-function openStar(id, { swapping = false } = {}) {
+function openStar(id, { swapping = false, updateHash = true, sound = true } = {}) {
   const wish = state.visible.find((candidate) => candidate.id === id);
-  if (!wish) return;
+  if (!wish) return false;
   if (dom.atlasDialog.open) dom.atlasDialog.close();
   const reuse = dom.starDialog.open;
   state.activeStarId = id;
@@ -714,10 +901,32 @@ function openStar(id, { swapping = false } = {}) {
     void dom.starCard.offsetWidth;
     renderStar(wish, { swapping });
   }
-  state.chime.playStar(id);
+  if (updateHash) rememberStarHash(id);
+  if (sound) state.chime.playStar(id);
+  return true;
+}
+
+function openStarFromLocation() {
+  const id = starIdFromHash(window.location.hash);
+  if (!id) return false;
+  if (dom.wishDialog.open || dom.atlasDialog.open) return false;
+  if (dom.starDialog.open && state.activeStarId === id) return true;
+  return openStar(id, { updateHash: false, sound: false });
+}
+
+function handleStarHashChange() {
+  const id = starIdFromHash(window.location.hash);
+  if (!id) {
+    if (dom.starDialog.open) dom.starDialog.close();
+    return;
+  }
+  if (dom.wishDialog.open || dom.atlasDialog.open) return;
+  if (dom.starDialog.open && state.activeStarId === id) return;
+  openStar(id, { updateHash: false, sound: false, swapping: dom.starDialog.open });
 }
 
 function initStarDialog() {
+  dom.starShare.addEventListener("click", shareActiveStar);
   dom.starNext.addEventListener("click", () => {
     const ordered = sortedVisible();
     if (ordered.length < 2) return;
@@ -937,6 +1146,7 @@ function initDialogChrome() {
     dialog.addEventListener("close", () => {
       if (dialog === dom.starDialog) {
         state.activeStarId = null;
+        forgetStarHash();
       }
       if (dialog === dom.wishDialog) {
         if (state.handedOff) {
@@ -997,6 +1207,7 @@ function init() {
   initStarDialog();
   initWishComposer();
   initPeek();
+  window.addEventListener("hashchange", handleStarHashChange);
 
   sky.mount();
   applyData(readInitialData(), { initial: true });

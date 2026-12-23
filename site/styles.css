@@ -1174,7 +1174,7 @@ dialog.star-dialog {
   pointer-events: none;
 }
 
-.star-card > *:not(.star-aura):not(.dialog-close) {
+.star-card > *:not(.star-aura):not(.dialog-close):not(.sr-only) {
   position: relative;
 }
 
@@ -1368,32 +1368,71 @@ dialog.star-dialog {
   white-space: nowrap;
 }
 
+.star-foot-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.star-share,
 .star-next {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-height: 36px;
-  margin-left: auto;
-  padding: 8px 14px;
+  padding: 8px 13px;
   border: 1px solid rgba(231, 222, 206, 0.14);
   border-radius: 999px;
   color: #d9e0ee;
   background: rgba(255, 255, 255, 0.035);
+  font-family: var(--sans);
   font-size: 0.72rem;
   font-weight: 500;
   letter-spacing: 0.08em;
   line-height: 1.4;
-  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  white-space: nowrap;
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease, transform 0.25s var(--ease-out);
 }
 
+.star-share:hover,
 .star-next:hover {
   border-color: rgba(240, 213, 163, 0.38);
   color: #fff7e7;
   background: rgba(255, 255, 255, 0.075);
+  transform: translateY(-1px);
+}
+
+.star-share-icon {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+  color: var(--gold);
 }
 
 .star-next span {
   color: var(--gold);
+}
+
+.star-share.is-copied {
+  border-color: rgba(var(--star-rgb), 0.42);
+  color: #fff7e8;
+  background: rgba(var(--star-rgb), 0.09);
+}
+
+.star-share.is-copied .star-share-icon {
+  color: var(--star);
+}
+
+.star-share.is-failed {
+  border-color: rgba(255, 166, 143, 0.38);
+  color: #ffd4c7;
+}
+
+.star-share.is-failed .star-share-icon {
+  color: #ffb9a7;
 }
 
 /* --------------------------------------------------------------------------
@@ -1452,6 +1491,130 @@ dialog.drawer {
   font-size: 0.72rem;
   letter-spacing: 0.05em;
   line-height: 1.7;
+}
+
+.atlas-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 20px 12px;
+  border-bottom: 1px solid rgba(236, 217, 183, 0.1);
+}
+
+.atlas-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 8px 0 12px;
+  border: 1px solid rgba(233, 218, 191, 0.14);
+  border-radius: 12px;
+  background: rgba(3, 7, 17, 0.52);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.atlas-search:focus-within {
+  border-color: rgba(244, 212, 149, 0.55);
+  background: rgba(4, 9, 21, 0.78);
+  box-shadow: 0 0 0 3px rgba(244, 212, 149, 0.08);
+}
+
+.atlas-search-icon {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  color: var(--dim);
+}
+
+.atlas-search input {
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  color: var(--ink);
+  background: transparent;
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  letter-spacing: 0.025em;
+  line-height: 1.5;
+}
+
+.atlas-search input::placeholder {
+  color: rgba(172, 186, 211, 0.45);
+}
+
+.atlas-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.atlas-search-clear {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: #aebbd4;
+  background: rgba(255, 255, 255, 0.06);
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.atlas-search-clear:hover {
+  color: #fff8e9;
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.atlas-search-clear .icon {
+  width: 10px;
+  height: 10px;
+}
+
+.atlas-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.atlas-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--dim);
+  background: transparent;
+  font-family: var(--sans);
+  font-size: 0.69rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.atlas-filter:hover {
+  color: #e9e1d0;
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.atlas-filter.is-active {
+  border-color: rgba(240, 213, 163, 0.26);
+  color: var(--gold-bright);
+  background: rgba(240, 208, 150, 0.07);
+}
+
+.atlas-filter-count {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  font-weight: 400;
+  opacity: 0.7;
+  letter-spacing: 0;
 }
 
 .atlas-scroll {
@@ -1894,7 +2057,7 @@ dialog.drawer {
 
   #note-input {
     min-height: 60px;
-    font-size: 0.83rem;
+    font-size: 1rem;
   }
 
   .swatches {
@@ -1950,6 +2113,12 @@ dialog.drawer {
     margin-top: 22px;
   }
 
+  .star-foot-actions {
+    flex-basis: 100%;
+    justify-content: flex-end;
+    margin-left: 0;
+  }
+
   dialog.drawer {
     width: calc(100vw - 20px);
     height: min(88dvh, 790px);
@@ -1968,6 +2137,20 @@ dialog.drawer {
 
   .atlas-head h2 {
     font-size: 1.52rem;
+  }
+
+  .atlas-tools {
+    padding: 11px 14px 10px;
+    gap: 8px;
+  }
+
+  .atlas-search {
+    min-height: 42px;
+  }
+
+  .atlas-search input {
+    height: 40px;
+    font-size: 1rem;
   }
 
   .atlas-foot {

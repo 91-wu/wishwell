@@ -14,6 +14,7 @@ export const SOUND_STORAGE_KEY = "wishwell:sound:v1";
 export const COLOR_MARKER = /<!--\s*wishwell:color\s*=\s*([a-z]+)\s*-->/gi;
 
 export const COLOR_KEYS = Object.freeze(["gold", "tide", "rose", "dusk", "ember"]);
+export const ATLAS_FILTERS = Object.freeze(["all", "open", "closed"]);
 
 export const STAR_COLORS = Object.freeze({
   gold: Object.freeze({ label: "月金", hex: "#ffd692", rgb: [255, 214, 146] }),
@@ -248,4 +249,59 @@ export function inferGitHubRepo(locationLike) {
   const first = String(locationLike?.pathname ?? "").split("/").filter(Boolean)[0] ?? "";
   if (!first || first.endsWith(".html")) return `${owner}/${owner}.github.io`;
   return `${owner}/${first}`;
+}
+
+/**
+ * A star's shareable address lives in the URL fragment, e.g. #star=issue-12.
+ * Keeping it in the fragment means static hosting never needs to understand it.
+ */
+export function starLinkHash(id) {
+  const clean = String(id ?? "").trim();
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(clean)) return "";
+  return `#star=${encodeURIComponent(clean)}`;
+}
+
+/** Read the wish id from a URL hash. Anything malformed simply means "no star". */
+export function starIdFromHash(hash) {
+  const raw = String(hash ?? "").replace(/^#/, "");
+  if (!raw) return null;
+  let params;
+  try {
+    params = new URLSearchParams(raw);
+  } catch {
+    return null;
+  }
+  const id = params.get("star");
+  return id && /^[A-Za-z0-9_-]{1,80}$/.test(id) ? id : null;
+}
+
+/**
+ * Filter the atlas by status and a gentle, case-insensitive multi-word search.
+ * The query looks through the wish, its note, the author and the little tags.
+ */
+export function filterWishes(items, { query = "", filter = "all" } = {}) {
+  if (!Array.isArray(items)) return [];
+  const status = ATLAS_FILTERS.includes(filter) ? filter : "all";
+  const tokens = String(query ?? "").trim().toLocaleLowerCase().split(/\s+/u).filter(Boolean);
+
+  return items.filter((wish) => {
+    if (!wish || typeof wish !== "object") return false;
+    if (status === "closed" && wish.state !== "closed") return false;
+    if (status === "open" && wish.state === "closed") return false;
+    if (!tokens.length) return true;
+
+    const author = String(wish.author ?? "");
+    const haystack = [
+      wish.wish,
+      wish.note,
+      author,
+      author ? `@${author}` : "",
+      wish.state === "closed" ? "已圆满 closed" : "亮着 open",
+      wish.seed ? "示例星愿 示例" : "",
+      wish.local ? "本地星愿 本地" : "",
+    ]
+      .join("\n")
+      .toLocaleLowerCase();
+    return tokens.every((token) => haystack.includes(token));
+  });
 }
