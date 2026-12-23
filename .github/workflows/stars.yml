@@ -75,7 +75,7 @@ jobs:
           exit 1
 
       - name: Tune the sky for GitHub Pages
-        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
         with:
           # If Pages is not on yet, try to turn it on (Build and deployment →
           # GitHub Actions). If repository rules forbid that, enable it once
