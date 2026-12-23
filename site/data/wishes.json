@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repo": "91-wu/wishwell",
-  "updatedAt": "2026-12-23T17:30:03.665Z",
+  "updatedAt": "2026-12-23T17:36:00.813Z",
   "wishes": [
     {
       "id": "issue-1",
@@ -13,8 +13,22 @@
       "color": "tide",
       "state": "open",
       "createdAt": "2026-12-23T17:29:45.000Z",
-      "updatedAt": "2026-12-23T17:29:45.000Z",
+      "updatedAt": "2026-12-23T17:30:15.000Z",
       "url": "https://github.com/91-wu/wishwell/issues/1",
+      "seed": false
+    },
+    {
+      "id": "issue-2",
+      "number": 2,
+      "wish": "天天开心",
+      "note": "",
+      "author": "91-wu",
+      "avatar": "https://avatars.githubusercontent.com/u/331636424?v=4",
+      "color": "gold",
+      "state": "open",
+      "createdAt": "2026-12-23T17:35:42.000Z",
+      "updatedAt": "2026-12-23T17:35:42.000Z",
+      "url": "https://github.com/91-wu/wishwell/issues/2",
       "seed": false
     }
   ]
