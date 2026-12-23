@@ -102,6 +102,10 @@ export class StarSky {
     this.pendingMeteorIds = [];
     this.nextMeteorAt = 0;
     this.meteorRng = createRng(0x3a77c0de);
+    this.season = "";
+    this.fireworks = [];
+    this.nextFireworkAt = 0;
+    this.fireworkRng = createRng(0x6e657779);
     this.sprites = new Map();
     this.background = document.createElement("canvas");
     this.twinkles = [];
@@ -156,6 +160,8 @@ export class StarSky {
     this.relayout(false);
     this.meteors = [];
     if (this.meteorWishes.length) this.nextMeteorAt = performance.now() + 1200;
+    this.fireworks = [];
+    if (this.season === "newyear") this.nextFireworkAt = performance.now() + 700;
   }
 
   measure() {
@@ -366,6 +372,105 @@ export class StarSky {
     this.queueFrame();
   }
 
+  /** Put on (or take off) the New Year's Day limited scene. */
+  setSeason(season) {
+    const next = season === "newyear" ? "newyear" : "";
+    if (this.season === next) return;
+    this.season = next;
+    this.fireworks = [];
+    this.nextFireworkAt = next === "newyear" ? performance.now() + 650 + this.fireworkRng() * 500 : 0;
+    this.queueFrame();
+  }
+
+  updateFireworks(now) {
+    if (this.season !== "newyear") return;
+    this.fireworks = this.fireworks.filter((burst) => now - burst.startedAt < burst.duration);
+    if (now < this.nextFireworkAt) return;
+    if (this.fireworks.length >= 1) {
+      this.nextFireworkAt = now + 500;
+      return;
+    }
+    this.launchFirework(now);
+  }
+
+  launchFirework(now) {
+    if (!this.width || !this.height || this.reducedMotion.matches) return;
+    const { width, height } = this;
+    const small = width < 620;
+    const palette = ["gold", "rose", "ember", "tide", "dusk"];
+    const primary = palette[Math.floor(this.fireworkRng() * palette.length)];
+    const secondary = palette[Math.floor(this.fireworkRng() * palette.length)];
+    const count = 28 + Math.floor(this.fireworkRng() * 12);
+    const spread = Math.min(width, height) * (small ? 0.125 + this.fireworkRng() * 0.055 : 0.095 + this.fireworkRng() * 0.06);
+    const particles = Array.from({ length: count }, (_, index) => ({
+      angle: (index / count) * TAU + (this.fireworkRng() - 0.5) * 0.26,
+      speed: spread * (0.56 + this.fireworkRng() * 0.54),
+      size: 1.2 + this.fireworkRng() * 1.6,
+      phase: this.fireworkRng() * TAU,
+      color: this.fireworkRng() < 0.72 ? primary : secondary,
+    }));
+    const duration = 1500 + this.fireworkRng() * 650;
+    this.fireworks.push({
+      x: lerp(width * (small ? 0.24 : 0.5), width * (small ? 0.88 : 0.94), this.fireworkRng()),
+      y: lerp(height * (small ? 0.42 : 0.14), height * (small ? 0.58 : 0.53), this.fireworkRng()),
+      startedAt: now,
+      duration,
+      particles,
+    });
+    this.nextFireworkAt = now + duration + lerp(1500, 3600, this.fireworkRng());
+  }
+
+  drawFireworks(now) {
+    if (!this.fireworks.length) return;
+    const context = this.context;
+    for (const burst of this.fireworks) {
+      const progress = (now - burst.startedAt) / burst.duration;
+      if (progress < 0 || progress > 1) continue;
+      const fade = Math.pow(1 - progress, 1.25);
+      const bloom = 1 - Math.pow(1 - progress, 3);
+      context.save();
+      context.globalCompositeOperation = "lighter";
+      context.lineCap = "round";
+      for (const particle of burst.particles) {
+        const distance = particle.speed * bloom;
+        const x = burst.x + Math.cos(particle.angle) * distance;
+        const y = burst.y + Math.sin(particle.angle) * distance + 30 * progress * progress;
+        const previous = Math.max(0, progress - 0.07);
+        const previousBloom = 1 - Math.pow(1 - previous, 3);
+        const tail = particle.speed * previousBloom;
+        const tailX = burst.x + Math.cos(particle.angle) * tail;
+        const tailY = burst.y + Math.sin(particle.angle) * tail + 30 * previous * previous;
+        const rgb = (STAR_COLORS[particle.color] ?? STAR_COLORS.gold).rgb.join(",");
+        const twinkle = 0.72 + 0.28 * Math.sin(progress * 30 + particle.phase);
+        const alpha = Math.max(0, fade * twinkle);
+        context.globalAlpha = alpha;
+        context.strokeStyle = `rgb(${rgb})`;
+        context.lineWidth = Math.max(0.55, particle.size * 1.0 * fade);
+        context.beginPath();
+        context.moveTo(tailX, tailY);
+        context.lineTo(x, y);
+        context.stroke();
+        context.fillStyle = `rgb(${rgb})`;
+        context.beginPath();
+        context.arc(x, y, Math.max(0.45, particle.size * (0.45 + 0.55 * (1 - progress))), 0, TAU);
+        context.fill();
+        context.fillStyle = "rgba(255, 255, 255, .95)";
+        context.globalAlpha = alpha * 0.9;
+        context.beginPath();
+        context.arc(x, y, Math.max(0.24, particle.size * 0.48), 0, TAU);
+        context.fill();
+      }
+      if (progress < 0.28) {
+        const flash = (1 - progress / 0.28) * 0.75;
+        const sprite = this.spriteFor(burst.particles[0].color);
+        const size = Math.min(this.width, this.height) * 0.16 * flash + 16;
+        context.globalAlpha = flash;
+        context.drawImage(sprite, burst.x - size / 2, burst.y - size / 2, size, size);
+      }
+      context.restore();
+    }
+  }
+
   /**
    * Wishes that no longer hold a fixed place in the sky still live in the
    * atlas. They cross the canvas now and then as meteors, no more than two at
@@ -537,10 +642,12 @@ export class StarSky {
       }
       this.meteors = [];
       this.pendingMeteorIds = [];
+      this.fireworks = [];
       this.parallax.x = this.parallax.y = 0;
       this.draw(performance.now());
     } else if (!this.raf) {
       if (this.meteorWishes.length) this.nextMeteorAt = performance.now() + 900;
+      if (this.season === "newyear") this.nextFireworkAt = performance.now() + 700;
       this.raf = requestAnimationFrame(this.tick);
     }
   }
@@ -617,7 +724,10 @@ export class StarSky {
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const time = now / 1000;
-    if (!this.reducedMotion.matches) this.updateMeteors(now);
+    if (!this.reducedMotion.matches) {
+      this.updateMeteors(now);
+      this.updateFireworks(now);
+    }
 
     // Gently wake the static dust.
     for (const twinkle of this.twinkles) {
@@ -731,7 +841,10 @@ export class StarSky {
         context.globalCompositeOperation = "lighter";
       }
     }
-    if (!this.reducedMotion.matches) this.drawMeteors(now);
+    if (!this.reducedMotion.matches) {
+      this.drawMeteors(now);
+      this.drawFireworks(now);
+    }
     context.globalAlpha = 1;
     context.globalCompositeOperation = "source-over";
   }

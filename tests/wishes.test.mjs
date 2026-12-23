@@ -20,6 +20,7 @@ import {
   normalizeWishList,
   parseLocalWishes,
   readColorChoice,
+  resolveSeason,
   starIdFromHash,
   starLinkHash,
   splitSkyStars,
@@ -187,6 +188,17 @@ test("GitHub Pages project addresses can identify their own repository", () => {
   assert.equal(inferGitHubRepo({ hostname: "alice.github.io", pathname: "/" }), "alice/alice.github.io");
   assert.equal(inferGitHubRepo({ hostname: "localhost", pathname: "/" }), "");
   assert.equal(inferGitHubRepo({ hostname: "starry.example", pathname: "/" }), "");
+});
+
+test("New Year's Day wears the newyear scene, with an explicit preview and off switch", () => {
+  assert.equal(resolveSeason(new Date(2027, 0, 1, 0, 0, 0), ""), "newyear");
+  assert.equal(resolveSeason(new Date(2027, 0, 1, 23, 59, 59), ""), "newyear");
+  assert.equal(resolveSeason(new Date(2026, 11, 31, 23, 59, 59), ""), "");
+  assert.equal(resolveSeason(new Date(2027, 0, 2, 0, 0, 0), ""), "");
+  assert.equal(resolveSeason(new Date(2027, 5, 1), "?season=newyear"), "newyear");
+  assert.equal(resolveSeason(new Date(2027, 0, 1), "?season=off"), "");
+  assert.equal(resolveSeason(new Date(2027, 0, 1), "?season=classic"), "");
+  assert.equal(resolveSeason(new Date("not a date"), ""), "");
 });
 
 test("exported text limits are sensible and numeric", () => {

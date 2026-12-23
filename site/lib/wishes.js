@@ -18,6 +18,24 @@ export const COLOR_MARKER = /<!--\s*wishwell:color\s*=\s*([a-z]+)\s*-->/gi;
 export const COLOR_KEYS = Object.freeze(["gold", "tide", "rose", "dusk", "ember"]);
 export const ATLAS_FILTERS = Object.freeze(["all", "open", "closed"]);
 
+/** Which limited scene should tonight wear? New Year's Day, local time. */
+export function resolveSeason(now = new Date(), search = "") {
+  let override = "";
+  try {
+    override = new URLSearchParams(String(search ?? "").replace(/^\?/, ""))
+      .get("season")
+      ?.trim()
+      .toLowerCase() ?? "";
+  } catch {
+    override = "";
+  }
+  if (override === "newyear") return "newyear";
+  if (override === "off" || override === "classic") return "";
+  const date = now instanceof Date ? now : new Date(now);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.getMonth() === 0 && date.getDate() === 1 ? "newyear" : "";
+}
+
 export const STAR_COLORS = Object.freeze({
   gold: Object.freeze({ label: "月金", hex: "#ffd692", rgb: [255, 214, 146] }),
   tide: Object.freeze({ label: "潮青", hex: "#7fe7dc", rgb: [127, 231, 220] }),

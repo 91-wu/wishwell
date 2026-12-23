@@ -45,6 +45,19 @@
   <img src="docs/meteor.jpg" alt="常驻星超过 60 颗后，旧星化作流星划过夜空；状态栏写着 142 颗星亮着 · 82 颗化作流星" width="100%">
 </p>
 
+## ✦ 元旦限定
+
+每年 **1 月 1 日**（按访问者的本地日期），星愿井会自动换上元旦限定夜空：
+
+- 标题上方多一枚 **「元旦限定 · 把新年的第一个心愿放进井里」** 的小徽章，金色也会更暖一点；
+- 夜空里会隔一会儿绽开一朵 **Canvas 烟花**，金、玫红、青、紫、灯火色随机；
+- 开启系统的「减少动态效果」时，只保留徽章，不播放烟花；
+- 想提前看：打开 **[带 `?season=newyear` 的预览](https://91-wu.github.io/wishwell/?season=newyear)**；元旦当天想回到普通夜空，加 `?season=off`。
+
+<p align="center">
+  <img src="docs/newyear.jpg" alt="元旦限定夜空：金色标题上方有「元旦限定」徽章，右上角绽开一朵彩色烟花" width="100%">
+</p>
+
 ## ✦ 在本地遇见它
 
 需要 Node.js 20 或更新版本，不过不需要安装任何依赖：
@@ -193,7 +206,7 @@ wishwell/
 ├── scripts/preview.mjs         零依赖本地服务器
 ├── moderation.json             屏蔽短语与隐藏标签（内容审核配置）
 ├── SECURITY.md                安全边界与私密报告方式
-├── tests/                      30 个不联网的单元测试
+├── tests/                      31 个不联网的单元测试
 └── docs/                       README 与星名录截图、社交预览
 ```
 
@@ -227,6 +240,10 @@ GitHub Actions), then run the **✦ 星愿井** workflow.
 When the fixed sky reaches its limit (60 by default, including the 12 opening
 wishes), older non-opening wishes become occasional meteors instead of taking
 a permanent spot. They stay searchable in the atlas with a 流星 tag.
+
+On January 1 (local time) the sky also wears a New Year's Day scene: a small
+golden badge and occasional Canvas fireworks. Preview it any day with
+`?season=newyear`; add `?season=off` to return to ordinary nights.
 
 Moderation is two-layered: blocked phrases are skipped before a star is written,
 and a maintainer can hide any issue by adding the `wishwell:hidden` label.

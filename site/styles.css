@@ -344,6 +344,34 @@ a {
   max-width: min(720px, 62vw);
 }
 
+.season-badge {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 5px 13px 4px;
+  border: 1px solid rgba(255, 211, 148, 0.34);
+  border-radius: 999px;
+  background: linear-gradient(100deg, rgba(98, 39, 49, 0.42), rgba(53, 48, 94, 0.42));
+  color: #ffe4b1;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  line-height: 1.7;
+  box-shadow: 0 0 28px rgba(255, 185, 107, 0.12), inset 0 0 18px rgba(255, 226, 172, 0.07);
+}
+
+.season-badge[hidden] {
+  display: none;
+}
+
+.season-badge-mark {
+  color: #ffd18b;
+  font-size: 0.85em;
+  text-shadow: 0 0 10px rgba(255, 198, 122, 0.72);
+}
+
 .eyebrow {
   display: flex;
   align-items: center;
@@ -372,6 +400,19 @@ a {
   font-size: 0.59rem;
   letter-spacing: 0.3em;
   text-transform: uppercase;
+}
+
+body[data-season="newyear"] .ink-gold {
+  background-image: linear-gradient(180deg, #fff7dc 4%, #ffd276 48%, #f3a06f 100%);
+  filter: drop-shadow(0 0 30px rgba(255, 177, 107, 0.32));
+}
+
+body[data-season="newyear"] .eyebrow {
+  color: #ffd18c;
+}
+
+body[data-season="newyear"] .well-scene {
+  filter: drop-shadow(0 0 46px rgba(255, 176, 104, 0.18)) drop-shadow(0 44px 60px rgba(0, 0, 0, 0.42));
 }
 
 h1 {

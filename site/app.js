@@ -26,6 +26,7 @@ import {
   inferGitHubRepo,
   normalizeWishList,
   parseLocalWishes,
+  resolveSeason,
   splitSkyStars,
   starIdFromHash,
   starLinkHash,
@@ -44,6 +45,8 @@ const dom = {
   canvas: $("#sky"),
   header: $("#site-header"),
   heroCopy: $("#hero-copy"),
+  seasonBadge: $("#season-badge"),
+  seasonBadgeText: $("#season-badge-text"),
   footer: $(".site-footer"),
   wellScene: $("#well-scene"),
   wellMouth: $("#well-mouth"),
@@ -130,6 +133,7 @@ const state = {
   skyWishes: [],
   meteors: [],
   meteorIds: new Set(),
+  season: "",
   dataUpdatedAt: null,
   activeStarId: null,
   handedOff: false,
@@ -1269,6 +1273,16 @@ function readInitialData() {
   };
 }
 
+function initSeason() {
+  const season = resolveSeason(new Date(), window.location.search);
+  state.season = season;
+  const newYear = season === "newyear";
+  dom.seasonBadge.hidden = !newYear;
+  if (newYear) dom.body.dataset.season = season;
+  else delete dom.body.dataset.season;
+  sky.setSeason(newYear ? "newyear" : "");
+}
+
 function init() {
   state.seeds = normalizeWishList(
     Array.isArray(window.WISHWELL_SEEDS) ? window.WISHWELL_SEEDS : [],
@@ -1289,6 +1303,7 @@ function init() {
   window.addEventListener("hashchange", handleStarHashChange);
 
   sky.mount();
+  initSeason();
   applyData(readInitialData(), { initial: true });
 
   if (document.fonts?.ready) {
